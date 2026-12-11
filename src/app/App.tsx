@@ -280,7 +280,7 @@ export default function App() {
 
   return (
     <div className="flex h-full">
-      <aside className={`flex shrink-0 flex-col border-r border-line bg-surface transition-all ${sidebarOpen ? 'w-60' : 'w-16'}`}>
+      <aside className={`flex shrink-0 flex-col bg-canvas transition-all ${sidebarOpen ? 'w-60' : 'w-16'}`}>
         <div className="flex h-14 items-center justify-between px-4">
           {sidebarOpen && <span className="truncate text-sm font-semibold">ทะเบียนกิจการ</span>}
           <Button variant="ghost" className="p-1.5" onClick={() => setSidebarOpen((v) => !v)} aria-label="สลับแถบเมนู">
@@ -293,8 +293,8 @@ export default function App() {
               key={id}
               onClick={() => setRoute(id)}
               title={label}
-              className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
-                route === id ? 'bg-accent-soft font-medium text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
+                route === id ? 'bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)]' : 'text-ink-muted hover:text-ink'
               }`}
             >
               <Icon size={18} className="shrink-0" />
@@ -315,7 +315,7 @@ export default function App() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-5">
+        <header className="flex h-14 shrink-0 items-center gap-3 bg-canvas px-6">
           <div className="relative w-full max-w-sm">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <Input

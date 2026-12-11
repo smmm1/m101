@@ -3,15 +3,15 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --canvas: #fafafa;
+  --canvas: #f6f6f7;
   --surface: #ffffff;
-  --surface-muted: #f4f4f5;
-  --line: #e4e4e7;
-  --ink: #18181b;
-  --ink-muted: #71717a;
-  --accent: #4f46e5;
+  --surface-muted: #f3f3f5;
+  --line: #e9e9ec;
+  --ink: #111113;
+  --ink-muted: #6e6e78;
+  --accent: #3f3fd1;
   --accent-ink: #ffffff;
-  --accent-soft: #eef2ff;
+  --accent-soft: #eeeefc;
   --danger: #dc2626;
   --success: #15803d;
   --warn: #b45309;
