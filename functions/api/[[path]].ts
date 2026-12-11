@@ -2,7 +2,8 @@ type Env = { DB: any; PREVIEW_DB?: any; M101_BOOTSTRAP_KEY?: string; M101_DATA_K
 type UserRow = { id: string; email: string; username: string; display_name: string; role: 'admin' | 'member'; account_status: 'active' | 'suspended'; local_password_set: number; password_hash: string; password_salt: string; created_at: string; pin_hash?: string | null; pin_salt?: string | null };
 
 const COOKIE_NAME = 'm101_session';
-const SESSION_SECONDS = 60 * 60 * 24 * 30;
+// Shorter session lifetime limits the damage from a stolen cookie.
+const SESSION_SECONDS = 60 * 60 * 24 * 7;
 // Cloudflare Workers WebCrypto rejects PBKDF2 iteration counts above 100,000.
 const PBKDF2_ITERATIONS = 100000;
 
@@ -498,6 +499,12 @@ export async function onRequest(context: { request: Request; env: Env }) {
         'INSERT INTO auth_rate_limit_attempts (attempt_key, attempted_at) SELECT ?, ? WHERE (SELECT COUNT(*) FROM auth_rate_limit_attempts WHERE attempt_key = ? AND attempted_at > ?) < 5'
       ).bind(attemptKey, now, attemptKey, now - 15 * 60).run();
       if (Number(reservation.meta?.changes || 0) !== 1) return json({ error: 'เข้าสู่ระบบผิดหลายครั้ง กรุณารอ 15 นาที' }, 429);
+      // Second, broader limit per IP so an attacker cannot rotate usernames to avoid the per-account limit.
+      const ipKey = await digest(`ip:${clientIp}`);
+      const ipReservation = await env.DB.prepare(
+        'INSERT INTO auth_rate_limit_attempts (attempt_key, attempted_at) SELECT ?, ? WHERE (SELECT COUNT(*) FROM auth_rate_limit_attempts WHERE attempt_key = ? AND attempted_at > ?) < 30'
+      ).bind(ipKey, now, ipKey, now - 15 * 60).run();
+      if (Number(ipReservation.meta?.changes || 0) !== 1) return json({ error: 'มีการเข้าสู่ระบบจากเครือข่ายนี้ผิดหลายครั้ง กรุณารอ 15 นาที' }, 429);
 
       let user = await env.DB.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE').bind(username).first() as UserRow | null;
       if ((!user || Number(user.local_password_set) !== 1) && env.PREVIEW_DB) {
