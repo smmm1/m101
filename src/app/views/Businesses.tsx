@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BadgeCheck, Building2, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, Pencil, Plus, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { BusinessSummary } from './BusinessSummary';
 import { Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../ui';
 import { formatDate, isValidTaxId, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
@@ -91,6 +92,8 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
           </Button>
         }
       />
+
+      <BusinessSummary records={records} active={filter} onSelect={setFilter} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1 rounded-lg border border-line bg-surface p-1">
