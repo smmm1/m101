@@ -6,8 +6,10 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Moon,
   Search,
   Settings as SettingsIcon,
+  Sun,
   Undo2,
   Upload,
   Users,
@@ -63,7 +65,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [addYearOpen, setAddYearOpen] = useState(false);
   const [newYear, setNewYear] = useState('');
-  const [theme, setThemeState] = useState<ThemeChoice>(() => (localStorage.getItem(THEME_KEY) as ThemeChoice) || 'system');
+  const [theme, setThemeState] = useState<ThemeChoice>(() => (localStorage.getItem(THEME_KEY) as ThemeChoice) || 'light');
   const searchRef = useRef<HTMLInputElement>(null);
   const dirty = useRef(false);
   const dataRef = useRef<DirectoryData | null>(null);
@@ -333,6 +335,15 @@ export default function App() {
             </span>
             <Button variant="ghost" className="py-1.5" onClick={undo} disabled={historyCount === 0} title="ย้อนกลับ (Ctrl Z)">
               <Undo2 size={16} />
+            </Button>
+            <Button
+              variant="ghost"
+              className="py-1.5"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              title={theme === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
+              aria-label="สลับโหมดสี"
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
             </Button>
             {data && (
               <select
