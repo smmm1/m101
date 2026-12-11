@@ -1,8 +1,25 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowRight, Building2, CheckCircle2, Clock, ShieldAlert } from 'lucide-react';
 import { Avatar, Badge, Card, EmptyState } from '../ui';
 import { formatDate } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
+
+// Counts from 0 to the target once on mount, so KPI numbers feel alive.
+function useCountUp(target: number, duration = 700) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      setShown(Math.round(target * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+  return shown;
+}
 
 type Route = 'dashboard' | 'businesses' | 'tasks' | 'settings';
 
@@ -37,7 +54,7 @@ export function Dashboard({
   const recent = [...records].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6);
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="stagger mx-auto flex max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm text-ink-muted">พ.ศ. {Number(year) + 2500}</p>
@@ -118,6 +135,11 @@ export function Dashboard({
   );
 }
 
+function CountValue({ target }: { target: number }) {
+  const shown = useCountUp(target);
+  return <>{shown.toLocaleString('th-TH')}</>;
+}
+
 function Kpi({ icon, tone, label, value, hint }: { icon: ReactNode; tone: 'indigo' | 'emerald' | 'amber' | 'rose'; label: string; value: string | number; hint?: string }) {
   const toneClass = {
     indigo: 'from-indigo-500 to-violet-500 shadow-indigo-500/30',
@@ -126,12 +148,12 @@ function Kpi({ icon, tone, label, value, hint }: { icon: ReactNode; tone: 'indig
     rose: 'from-rose-400 to-pink-500 shadow-rose-500/30',
   }[tone];
   return (
-    <Card className="card-lift p-5">
+    <Card className="card-lift sheen p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm text-ink-muted">{label}</p>
         <span className={`grid size-9 place-items-center rounded-xl bg-gradient-to-br text-white shadow-lg ${toneClass}`}>{icon}</span>
       </div>
-      <p className="tabular mt-3 text-3xl font-semibold tracking-tight">{value}</p>
+      <p className="tabular mt-3 text-3xl font-semibold tracking-tight">{typeof value === 'number' ? <CountValue target={value} /> : value}</p>
       {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
     </Card>
   );
@@ -140,6 +162,12 @@ function Kpi({ icon, tone, label, value, hint }: { icon: ReactNode; tone: 'indig
 function Ring({ percent }: { percent: number }) {
   const r = 58;
   const c = 2 * Math.PI * r;
+  // Start the arc empty, then animate to the real percentage after mount.
+  const [drawn, setDrawn] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setDrawn(percent));
+    return () => cancelAnimationFrame(id);
+  }, [percent]);
   return (
     <div className="relative grid size-40 place-items-center">
       <svg viewBox="0 0 140 140" className="absolute inset-0 -rotate-90" aria-hidden>
@@ -151,9 +179,9 @@ function Ring({ percent }: { percent: number }) {
           fill="none"
           strokeWidth="12"
           strokeLinecap="round"
-          className="stroke-accent transition-all"
+          className="stroke-accent transition-[stroke-dashoffset] duration-700 ease-out"
           strokeDasharray={c}
-          strokeDashoffset={c * (1 - percent / 100)}
+          strokeDashoffset={c * (1 - drawn / 100)}
         />
       </svg>
       <div className="text-center">
