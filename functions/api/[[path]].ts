@@ -381,7 +381,7 @@ export async function onRequest(context: { request: Request; env: Env }) {
       const username = String(body.username || '').trim();
       const password = String(body.password || '');
       if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) return json({ error: 'ID ต้องยาว 3–32 ตัว และใช้ได้เฉพาะ a-z, 0-9, จุด, ขีดกลาง หรือขีดล่าง' }, 400);
-      if (password.length < 11 || password.length > 1024) return json({ error: 'รหัสผ่าน Owner ต้องมีอย่างน้อย 11 ตัวอักษร' }, 400);
+      if (password.length < 12 || password.length > 1024) return json({ error: 'รหัสผ่าน Owner ต้องมีอย่างน้อย 12 ตัวอักษร' }, 400);
       if (password !== String(body.passwordConfirm || '')) return json({ error: 'รหัสผ่านทั้งสองช่องไม่ตรงกัน' }, 400);
       bootstrapStage = 'count-existing-users';
       const existing = await env.DB.prepare('SELECT COUNT(*) AS count FROM users').first() as { count?: number } | null;
@@ -845,6 +845,7 @@ export async function onRequest(context: { request: Request; env: Env }) {
       if (!authenticatedUser) return json({ error: 'กรุณาเข้าสู่ระบบใหม่' }, 401);
       const workspaceAccess = await getWorkspaceAccess(authenticatedUser, env);
       if (!workspaceAccess) return json({ error: 'บัญชีนี้ไม่มีสิทธิ์เข้า Workspace M101' }, 403);
+      if (workspaceAccess.membershipType !== 'owner') return json({ error: 'เฉพาะ Owner เท่านั้นที่จัดการงานประจำปีได้' }, 403);
       const user = workspaceAccess.user;
       if (!user) return json({ error: 'กรุณาเข้าสู่ระบบใหม่' }, 401);
       const body = await request.json() as {
@@ -890,6 +891,7 @@ export async function onRequest(context: { request: Request; env: Env }) {
       if (!authenticatedUser) return json({ error: 'กรุณาเข้าสู่ระบบใหม่' }, 401);
       const workspaceAccess = await getWorkspaceAccess(authenticatedUser, env);
       if (!workspaceAccess) return json({ error: 'บัญชีนี้ไม่มีสิทธิ์เข้า Workspace M101' }, 403);
+      if (workspaceAccess.membershipType !== 'owner') return json({ error: 'เฉพาะ Owner เท่านั้นที่จัดการงานประจำปีได้' }, 403);
       const user = workspaceAccess.user;
       if (!user) return json({ error: 'กรุณาเข้าสู่ระบบใหม่' }, 401);
       const id = annualTaskMatch[1];
@@ -935,6 +937,7 @@ export async function onRequest(context: { request: Request; env: Env }) {
       if (!authenticatedUser) return json({ error: 'กรุณาเข้าสู่ระบบใหม่' }, 401);
       const workspaceAccess = await getWorkspaceAccess(authenticatedUser, env);
       if (!workspaceAccess) return json({ error: 'บัญชีนี้ไม่มีสิทธิ์เข้า Workspace M101' }, 403);
+      if (workspaceAccess.membershipType !== 'owner') return json({ error: 'เฉพาะ Owner เท่านั้นที่จัดการงานประจำปีได้' }, 403);
       const user = workspaceAccess.user;
       if (!user) return json({ error: 'กรุณาเข้าสู่ระบบใหม่' }, 401);
       const task = await env.DB.prepare('SELECT business_id, business_name, task_name, fiscal_year FROM annual_tasks WHERE id = ? AND workspace_id = ?').bind(annualTaskMatch[1], workspaceAccess.workspaceId).first() as { business_id?: string; business_name?: string; task_name?: string; fiscal_year?: string } | null;

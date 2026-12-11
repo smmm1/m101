@@ -438,7 +438,7 @@ export default function App() {
               }}
             />
           )}
-          {data && route === 'tasks' && <Tasks year={year} businesses={records} />}
+          {data && route === 'tasks' && <Tasks year={year} businesses={records} canEdit={isOwner} />}
           {data && route === 'members' && isOwner && <Members />}
           {data && route === 'settings' && (
             <Settings

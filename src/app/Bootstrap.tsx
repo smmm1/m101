@@ -15,7 +15,7 @@ export function Bootstrap({ onDone }: { onDone: (user: SessionUser) => void }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
-    if (password.length < 11) return setError('รหัสผ่าน Owner ต้องมีอย่างน้อย 11 ตัวอักษร');
+    if (password.length < 12) return setError('รหัสผ่าน Owner ต้องมีอย่างน้อย 12 ตัวอักษร');
     if (password !== passwordConfirm) return setError('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
     setBusy(true);
     try {
@@ -40,7 +40,7 @@ export function Bootstrap({ onDone }: { onDone: (user: SessionUser) => void }) {
           <Field label="ชื่อผู้ใช้ Owner" hint="3–32 ตัว: a-z, 0-9, จุด, ขีดกลาง, ขีดล่าง">
             <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
           </Field>
-          <Field label="รหัสผ่าน (อย่างน้อย 11 ตัว)">
+          <Field label="รหัสผ่าน (อย่างน้อย 12 ตัว)">
             <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
           </Field>
           <Field label="ยืนยันรหัสผ่าน">

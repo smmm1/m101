@@ -11,7 +11,7 @@ const STATUS_OPTIONS: { id: TaskStatus; label: string; tone: 'warn' | 'accent' |
   { id: 'completed', label: 'เสร็จสิ้น', tone: 'success' },
 ];
 
-export function Tasks({ year, businesses }: { year: string; businesses: BusinessRecord[] }) {
+export function Tasks({ year, businesses, canEdit }: { year: string; businesses: BusinessRecord[]; canEdit: boolean }) {
   const [tasks, setTasks] = useState<AnnualTask[] | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -56,9 +56,11 @@ export function Tasks({ year, businesses }: { year: string; businesses: Business
         title="งานประจำปี"
         description={`ภ.ง.ด. งบการเงิน และงานประจำปีของแต่ละกิจการ`}
         actions={
-          <Button variant="primary" onClick={() => setAdding(true)} disabled={businesses.length === 0}>
-            <Plus size={16} /> เพิ่มงาน
-          </Button>
+          canEdit ? (
+            <Button variant="primary" onClick={() => setAdding(true)} disabled={businesses.length === 0}>
+              <Plus size={16} /> เพิ่มงาน
+            </Button>
+          ) : undefined
         }
       />
 
@@ -88,7 +90,7 @@ export function Tasks({ year, businesses }: { year: string; businesses: Business
                       <span className={overdue ? 'text-danger' : 'text-ink-muted'}>{t.dueDate ? formatDate(t.dueDate) : '—'}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <Select value={t.status} onChange={(e) => changeStatus(t, e.target.value as TaskStatus)} className="w-auto py-1">
+                      <Select value={t.status} disabled={!canEdit} onChange={(e) => changeStatus(t, e.target.value as TaskStatus)} className="w-auto py-1">
                         {STATUS_OPTIONS.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.label}
@@ -97,9 +99,11 @@ export function Tasks({ year, businesses }: { year: string; businesses: Business
                       </Select>
                     </td>
                     <td className="px-4 py-3">
-                      <button onClick={() => remove(t)} className="text-ink-muted hover:text-danger" aria-label="ลบงาน">
-                        <Trash2 size={16} />
-                      </button>
+                      {canEdit && (
+                        <button onClick={() => remove(t)} className="text-ink-muted hover:text-danger" aria-label="ลบงาน">
+                          <Trash2 size={16} />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
