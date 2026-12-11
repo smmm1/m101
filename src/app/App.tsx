@@ -279,8 +279,8 @@ export default function App() {
   const visibleNav = NAV.filter((n) => !n.ownerOnly || isOwner);
 
   return (
-    <div className="flex h-full">
-      <aside className={`flex shrink-0 flex-col bg-canvas transition-all ${sidebarOpen ? 'w-60' : 'w-16'}`}>
+    <div className="mesh-bg flex h-full">
+      <aside className={`glass flex shrink-0 flex-col border-r border-line/60 transition-all ${sidebarOpen ? 'w-60' : 'w-16'}`}>
         <div className="flex h-14 items-center justify-between px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <BrandMark />
@@ -318,7 +318,7 @@ export default function App() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 bg-canvas px-6">
+        <header className="glass sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-line/60 px-6">
           <div className="relative w-full max-w-sm">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <Input
@@ -394,7 +394,7 @@ export default function App() {
           </div>
         )}
 
-        <main className="min-h-0 flex-1 overflow-y-auto p-6">
+        <main key={route} className="fade-up min-h-0 flex-1 overflow-y-auto p-6 md:p-8">
           {loadError && (
             <div className="mb-4">
               <Badge tone="danger">{loadError}</Badge>

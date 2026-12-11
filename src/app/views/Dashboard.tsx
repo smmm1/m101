@@ -120,18 +120,18 @@ export function Dashboard({
 
 function Kpi({ icon, tone, label, value, hint }: { icon: ReactNode; tone: 'indigo' | 'emerald' | 'amber' | 'rose'; label: string; value: string | number; hint?: string }) {
   const toneClass = {
-    indigo: 'bg-indigo-500/10 text-indigo-600',
-    emerald: 'bg-emerald-500/10 text-emerald-600',
-    amber: 'bg-amber-500/10 text-amber-600',
-    rose: 'bg-rose-500/10 text-rose-600',
+    indigo: 'from-indigo-500 to-violet-500 shadow-indigo-500/30',
+    emerald: 'from-emerald-400 to-teal-500 shadow-emerald-500/30',
+    amber: 'from-amber-400 to-orange-500 shadow-amber-500/30',
+    rose: 'from-rose-400 to-pink-500 shadow-rose-500/30',
   }[tone];
   return (
-    <Card className="p-5">
+    <Card className="card-lift p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm text-ink-muted">{label}</p>
-        <span className={`grid size-8 place-items-center rounded-lg ${toneClass}`}>{icon}</span>
+        <span className={`grid size-9 place-items-center rounded-xl bg-gradient-to-br text-white shadow-lg ${toneClass}`}>{icon}</span>
       </div>
-      <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
+      <p className="tabular mt-3 text-3xl font-semibold tracking-tight">{value}</p>
       {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
     </Card>
   );
