@@ -357,7 +357,7 @@ export async function onRequest(context: { request: Request; env: Env }) {
         "SELECT u.id, u.username FROM users u JOIN workspace_memberships wm ON wm.user_id = u.id JOIN workspaces w ON w.id = wm.workspace_id WHERE u.role = 'admin' AND u.local_password_set = 0 AND u.account_status = 'active' AND wm.membership_type = 'owner' AND wm.status = 'active' AND w.status = 'active' LIMIT 1"
       ).first() : null;
       const needsBootstrap = userCount === 0 || (Boolean(existingOwner) && !env.PREVIEW_DB);
-      return json({ needsBootstrap, bootstrapReady: Boolean(env.M101_BOOTSTRAP_KEY), bootstrapMode: userCount === 0 ? 'create' : existingOwner ? 'claim-existing-owner' : 'unavailable', bootstrapUsername: existingOwner?.username || null });
+      return json({ needsBootstrap, bootstrapReady: Boolean(env.M101_BOOTSTRAP_KEY), bootstrapMode: userCount === 0 ? 'create' : existingOwner ? 'claim-existing-owner' : 'unavailable' });
     }
 
     if (path === '/api/auth/bootstrap' && request.method === 'POST') {
@@ -688,7 +688,11 @@ export async function onRequest(context: { request: Request; env: Env }) {
       const directoryRevision = Number((workspaceState as { directory_revision?: number }).directory_revision || 1);
       const recordsByYear: Record<string, unknown[]> = {};
       for (const row of result.results || []) {
-        recordsByYear[String(row.fiscal_year)] = JSON.parse(String(row.records || '[]')) as Array<Record<string, unknown>>;
+        const parsed = JSON.parse(String(row.records || '[]')) as Array<Record<string, unknown>>;
+        // Credentials are visible only to the workspace Owner. Other members get blank secret fields.
+        recordsByYear[String(row.fiscal_year)] = workspaceAccess.membershipType === 'owner'
+          ? parsed
+          : parsed.map((record) => ({ ...record, password: '', eFilingCode: '', ssoCode: '' }));
       }
       const availableYears = Object.keys(recordsByYear);
       if (!availableYears.length) {
@@ -706,6 +710,9 @@ export async function onRequest(context: { request: Request; env: Env }) {
       if (!workspaceAccess) return json({ error: 'บัญชีนี้ไม่มีสิทธิ์เข้า Workspace M101' }, 403);
       const user = workspaceAccess.user;
       if (!user) return json({ error: 'กรุณาเข้าสู่ระบบใหม่' }, 401);
+
+      // Only the workspace Owner may replace the directory snapshot.
+      if (workspaceAccess.membershipType !== 'owner') return json({ error: 'เฉพาะ Owner เท่านั้นที่แก้ไขทะเบียนได้' }, 403);
 
       const body = await request.json() as {
         availableYears?: string[];
@@ -996,7 +1003,7 @@ export async function onRequest(context: { request: Request; env: Env }) {
   } catch (error) {
     if (path === '/api/auth/bootstrap' && request.method === 'POST') {
       console.error('M101 bootstrap failed at stage:', bootstrapStage, error);
-      return json({ error: `ตั้งค่า Owner ไม่สำเร็จ (ขั้นตอน ${bootstrapStage}) กรุณาลองใหม่หลังตรวจสอบระบบ`, stage: bootstrapStage, errorType: error instanceof Error ? error.name : 'UnknownError', errorDetail: error instanceof Error ? error.message.slice(0, 180) : 'Unknown failure' }, 500);
+      return json({ error: 'ตั้งค่า Owner ไม่สำเร็จ กรุณาลองใหม่หลังตรวจสอบระบบ' }, 500);
     }
     console.error('M101 API error', error);
     return json({ error: 'เกิดข้อผิดพลาดภายในระบบ Cloudflare' }, 500);
