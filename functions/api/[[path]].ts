@@ -2,7 +2,8 @@ type Env = { DB: any; PREVIEW_DB?: any; M101_BOOTSTRAP_KEY?: string; M101_DATA_K
 type UserRow = { id: string; email: string; username: string; display_name: string; role: 'admin' | 'member'; account_status: 'active' | 'suspended'; local_password_set: number; password_hash: string; password_salt: string; created_at: string; pin_hash?: string | null; pin_salt?: string | null };
 
 const COOKIE_NAME = 'm101_session';
-// Shorter session lifetime limits the damage from a stolen cookie.
+// Sessions expire after 12 hours without activity, and never run longer than 7 days in total.
+const SESSION_IDLE_SECONDS = 60 * 60 * 12;
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 // Cloudflare Workers WebCrypto rejects PBKDF2 iteration counts above 100,000.
 const PBKDF2_ITERATIONS = 100000;
@@ -119,9 +120,20 @@ async function getUser(request: Request, env: Env): Promise<UserRow | null> {
   if (!token) return null;
   const tokenHash = await digest(token);
   const row = await env.DB.prepare(
-    "SELECT u.id, u.email, u.username, u.display_name, u.role, u.account_status, u.local_password_set, u.password_hash, u.password_salt FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.account_status = 'active' AND u.local_password_set = 1"
+    "SELECT u.id, u.email, u.username, u.display_name, u.role, u.account_status, u.local_password_set, u.password_hash, u.password_salt, s.created_at AS session_created_at, s.expires_at AS session_expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.account_status = 'active' AND u.local_password_set = 1"
   ).bind(tokenHash, Math.floor(Date.now() / 1000)).first();
-  return row || null;
+  if (!row) return null;
+  // Sliding idle timeout: active use pushes expiry forward, but the absolute cap from login still applies.
+  const nowSec = Math.floor(Date.now() / 1000);
+  const createdMs = Date.parse(String((row as { session_created_at?: string }).session_created_at || ''));
+  const absoluteCap = Number.isFinite(createdMs) ? Math.floor(createdMs / 1000) + SESSION_SECONDS : nowSec + SESSION_IDLE_SECONDS;
+  const currentExpiry = Number((row as { session_expires_at?: number }).session_expires_at || 0);
+  if (currentExpiry - nowSec < SESSION_IDLE_SECONDS - 300) {
+    const nextExpiry = Math.min(nowSec + SESSION_IDLE_SECONDS, absoluteCap);
+    if (nextExpiry <= nowSec) return null;
+    await env.DB.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?').bind(nextExpiry, tokenHash).run();
+  }
+  return row;
 }
 
 function publicUser(user: UserRow) {
@@ -476,7 +488,7 @@ export async function onRequest(context: { request: Request; env: Env }) {
       bootstrapStage = 'create-owner-session';
       const token = randomToken();
       await env.DB.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)')
-        .bind(await digest(token), ownerId, Math.floor(Date.now() / 1000) + SESSION_SECONDS, now).run();
+        .bind(await digest(token), ownerId, Math.floor(Date.now() / 1000) + SESSION_IDLE_SECONDS, now).run();
       bootstrapStage = 'read-created-owner';
       const user = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(ownerId).first() as UserRow;
       return json({ user: publicUser(user) }, status, { 'Set-Cookie': sessionCookie(token) });
@@ -530,7 +542,7 @@ export async function onRequest(context: { request: Request; env: Env }) {
       const createdAt = new Date().toISOString();
       const tokenHash = await digest(token);
       await env.DB.batch([
-        env.DB.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)').bind(tokenHash, user.id, now + SESSION_SECONDS, createdAt),
+        env.DB.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)').bind(tokenHash, user.id, now + SESSION_IDLE_SECONDS, createdAt),
         env.DB.prepare("INSERT INTO audit_events (id, workspace_id, actor_user_id, action, resource_type, resource_id, metadata_json, created_at) VALUES (?, ?, ?, 'auth.login', 'session', ?, ?, ?)").bind(randomToken(18), workspaceAccess.workspaceId, user.id, user.id, JSON.stringify({ username: user.username }), createdAt),
       ]);
       return json({ user: publicUser(user) }, 200, { 'Set-Cookie': sessionCookie(token) });

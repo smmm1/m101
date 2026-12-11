@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import type * as XLSX from 'xlsx';
 import { Button, Card, Field, PageHeader, Select, Badge } from '../ui';
-import { IMPORT_FIELDS, buildRecords, parseSheet, readWorkbook, type ColumnMap, type ImportKey, type ParsedSheet } from '../excel';
+import { IMPORT_FIELDS, buildRecords, parseSheet, readWorkbook, type WorkbookData, type ColumnMap, type ImportKey, type ParsedSheet } from '../excel';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord } from '../types';
 
 type ConflictMode = 'update' | 'skip';
@@ -13,7 +12,7 @@ interface Props {
 }
 
 export function Import({ records, year, onApply }: Props) {
-  const [wb, setWb] = useState<XLSX.WorkBook | null>(null);
+  const [wb, setWb] = useState<WorkbookData | null>(null);
   const [fileName, setFileName] = useState('');
   const [sheetName, setSheetName] = useState('');
   const [sheet, setSheet] = useState<ParsedSheet | null>(null);
@@ -22,7 +21,7 @@ export function Import({ records, year, onApply }: Props) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const loadSheet = (book: XLSX.WorkBook, name: string) => {
+  const loadSheet = (book: WorkbookData, name: string) => {
     const parsed = parseSheet(book, name);
     setSheetName(name);
     setSheet(parsed);
@@ -35,9 +34,9 @@ export function Import({ records, year, onApply }: Props) {
       const book = await readWorkbook(file);
       setWb(book);
       setFileName(file.name);
-      loadSheet(book, book.SheetNames[0]);
+      loadSheet(book, book.sheetNames[0]);
     } catch {
-      setError('อ่านไฟล์ไม่สำเร็จ รองรับเฉพาะ .xlsx, .xls และ .csv');
+      setError('อ่านไฟล์ไม่สำเร็จ รองรับเฉพาะ .xlsx และ .csv');
     }
   };
 
@@ -98,7 +97,7 @@ export function Import({ records, year, onApply }: Props) {
         <h2 className="mb-3 text-sm font-semibold">1. เลือกไฟล์</h2>
         <input
           type="file"
-          accept=".xlsx,.xls,.csv,text/csv"
+          accept=".xlsx,.csv,text/csv"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) onFile(file);
@@ -116,7 +115,7 @@ export function Import({ records, year, onApply }: Props) {
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="ชีต">
                 <Select value={sheetName} onChange={(e) => loadSheet(wb, e.target.value)}>
-                  {wb.SheetNames.map((n) => (
+                  {wb.sheetNames.map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>

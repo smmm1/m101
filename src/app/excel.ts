@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { isValidTaxId, onlyDigits, randomSecret } from './format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from './types';
 
@@ -15,6 +15,12 @@ export const IMPORT_FIELDS = [
   { key: 'ssoCode', label: 'รหัส SSO', aliases: ['รหัส sso', 'sso', 'ssocode'] },
   { key: 'remark', label: 'หมายเหตุ', aliases: ['หมายเหตุ', 'remark', 'note', 'notes'] },
 ] as const;
+
+/** Plain table data for every sheet, with each cell already turned into text. */
+export interface WorkbookData {
+  sheetNames: string[];
+  rows: Record<string, string[][]>;
+}
 
 export type ImportKey = (typeof IMPORT_FIELDS)[number]['key'];
 export type ColumnMap = Partial<Record<ImportKey, number>>; // field -> column index
@@ -75,14 +81,54 @@ function contentRatio(values: string[], field: ImportKey) {
   return hits.length / values.length;
 }
 
-export async function readWorkbook(file: File): Promise<XLSX.WorkBook> {
-  // CSV is decoded as UTF-8 explicitly; otherwise Thai headers can be guessed as a legacy code page.
-  if (/\.csv$/i.test(file.name)) {
-    const text = await file.text();
-    return XLSX.read(text, { type: 'string', cellDates: false });
+/** Minimal CSV reader: handles quoted fields, embedded commas and line breaks, and CRLF. */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ',') {
+      row.push(field); field = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else {
+      field += ch;
+    }
   }
-  const buffer = await file.arrayBuffer();
-  return XLSX.read(buffer, { type: 'array', cellDates: false });
+  if (field || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+/** Reads .xlsx or .csv. CSV is decoded as UTF-8 so Thai headers are not misread. Legacy .xls is not supported. */
+export async function readWorkbook(file: File): Promise<WorkbookData> {
+  if (/\.csv$/i.test(file.name)) {
+    const text = (await file.text()).replace(/^\uFEFF/, '');
+    return { sheetNames: ['CSV'], rows: { CSV: parseCsv(text) } };
+  }
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(await file.arrayBuffer());
+  const sheetNames: string[] = [];
+  const rows: Record<string, string[][]> = {};
+  for (const ws of wb.worksheets) {
+    sheetNames.push(ws.name);
+    const table: string[][] = [];
+    for (let r = 1; r <= ws.rowCount; r++) {
+      const line: string[] = [];
+      for (let c = 1; c <= ws.columnCount; c++) line.push(ws.getCell(r, c).text ?? '');
+      table.push(line);
+    }
+    rows[ws.name] = table;
+  }
+  return { sheetNames, rows };
 }
 
 /** Assigns each field to one column: the best header match first, then the column values for the rest. */
@@ -123,9 +169,8 @@ function assignColumns(cells: string[], sample: (col: number) => string[]) {
 }
 
 /** Find the header row (within the first 30 rows) and map each field to a column. */
-export function parseSheet(wb: XLSX.WorkBook, name: string): ParsedSheet {
-  const sheet = wb.Sheets[name];
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: false });
+export function parseSheet(wb: WorkbookData, name: string): ParsedSheet {
+  const rows: unknown[][] = wb.rows[name] ?? [];
   const candidates = Math.min(rows.length, 30);
   let best: ReturnType<typeof assignColumns> & { row: number; score: number } = { row: 0, score: -1, map: {}, sources: {} };
   for (let r = 0; r < candidates; r++) {
@@ -215,20 +260,22 @@ export function buildRecords(sheet: ParsedSheet, now = new Date().toISOString())
   return { records, errors };
 }
 
-export function exportRecords(records: BusinessRecord[], year: string) {
-  const rows = records.map((r) => ({
-    ลำดับ: r.sequenceNo,
-    ชื่อกิจการ: r.companyName,
-    เลขผู้เสียภาษี: r.taxId,
-    ประเภท: TYPE_LABEL[r.type],
-    สถานะ: STATUS_LABEL[r.status],
-    วันที่ผู้สอบบัญชี: r.auditorDate,
-    รหัสผ่าน: r.password,
-    'รหัส e-Filing': r.eFilingCode,
-    'รหัส SSO': r.ssoCode,
-    หมายเหตุ: r.remark,
-  }));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'ทะเบียน');
-  XLSX.writeFile(wb, `ทะเบียนกิจการ-${year}.xlsx`);
+export async function exportRecords(records: BusinessRecord[], year: string) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('ทะเบียน');
+  const headers = ['ลำดับ', 'ชื่อกิจการ', 'เลขผู้เสียภาษี', 'ประเภท', 'สถานะ', 'วันที่ผู้สอบบัญชี', 'รหัสผ่าน', 'รหัส e-Filing', 'รหัส SSO', 'หมายเหตุ'];
+  ws.addRow(headers).font = { bold: true };
+  for (const r of records) {
+    ws.addRow([r.sequenceNo, r.companyName, r.taxId, TYPE_LABEL[r.type], STATUS_LABEL[r.status], r.auditorDate, r.password, r.eFilingCode, r.ssoCode, r.remark]);
+  }
+  ws.columns.forEach((col) => { col.width = 18; });
+  // Text format keeps tax IDs and codes with leading zeros intact.
+  ws.getColumn(3).numFmt = '@';
+  const buffer = await wb.xlsx.writeBuffer();
+  const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `ทะเบียนกิจการ-${year}.xlsx`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
