@@ -290,29 +290,49 @@ export default function App() {
             {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
           </Button>
         </div>
+        {sidebarOpen && <p className="px-5 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted/80">เมนู</p>}
         <nav className="flex flex-1 flex-col gap-1 p-2">
-          {visibleNav.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setRoute(id)}
-              title={label}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
-                route === id ? 'bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)]' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <Icon size={18} className="shrink-0" />
-              {sidebarOpen && <span className="truncate">{label}</span>}
-            </button>
-          ))}
+          {visibleNav.map(({ id, label, icon: Icon }) => {
+            const active = route === id;
+            return (
+              <button
+                key={id}
+                onClick={() => setRoute(id)}
+                title={label}
+                className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-200 ${
+                  active
+                    ? 'grad-primary font-medium text-white shadow-lg shadow-indigo-500/30'
+                    : 'text-ink-muted hover:bg-surface/80 hover:text-ink'
+                }`}
+              >
+                <span
+                  className={`grid size-7 shrink-0 place-items-center rounded-lg transition ${
+                    active ? 'bg-white/20' : 'bg-surface-muted group-hover:bg-accent-soft group-hover:text-accent'
+                  }`}
+                >
+                  <Icon size={16} />
+                </span>
+                {sidebarOpen && <span className="truncate">{label}</span>}
+              </button>
+            );
+          })}
         </nav>
-        <div className="border-t border-line p-2">
+        <div className="m-2 rounded-xl border border-line/70 bg-surface/80 p-2">
           <button
             onClick={logout}
             title="ออกจากระบบ"
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-surface-muted hover:text-ink"
+            className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-sm text-ink-muted transition hover:bg-rose-500/10 hover:text-rose-600"
           >
-            <LogOut size={18} className="shrink-0" />
-            {sidebarOpen && <span className="truncate">ออกจากระบบ ({user.username})</span>}
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-indigo-400 to-fuchsia-500 text-xs font-semibold text-white">
+              {(user.displayName || user.username).charAt(0).toUpperCase()}
+            </span>
+            {sidebarOpen && (
+              <span className="flex min-w-0 flex-col items-start leading-tight">
+                <span className="max-w-full truncate font-medium text-ink">{user.displayName || user.username}</span>
+                <span className="text-xs">ออกจากระบบ</span>
+              </span>
+            )}
+            {sidebarOpen && <LogOut size={16} className="ml-auto shrink-0 opacity-60" />}
           </button>
         </div>
       </aside>
