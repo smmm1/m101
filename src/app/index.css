@@ -171,3 +171,29 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Ambient background drift, pop-in badges, floating empty-state icon. */
+@keyframes mesh-drift {
+  0% { background-position: 0% 0%, 100% 0%, 50% 100%; }
+  50% { background-position: 4% 3%, 96% 4%, 53% 96%; }
+  100% { background-position: 0% 0%, 100% 0%, 50% 100%; }
+}
+.mesh-bg {
+  animation: mesh-drift 24s ease-in-out infinite;
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+.pop-in {
+  animation: pop-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.float {
+  animation: float 3.2s ease-in-out infinite;
+}

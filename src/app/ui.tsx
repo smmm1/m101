@@ -57,7 +57,7 @@ const badgeTone = {
 } as const;
 
 export function Badge({ tone = 'neutral', children }: { tone?: keyof typeof badgeTone; children: ReactNode }) {
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeTone[tone]}`}>{children}</span>;
+  return <span className={`pop-in inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeTone[tone]}`}>{children}</span>;
 }
 
 export function Card({ className = '', children }: { className?: string; children: ReactNode }) {
@@ -162,7 +162,7 @@ export function BrandMark({ size = 28 }: { size?: number }) {
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-      <div className="mb-2 grid size-12 place-items-center rounded-2xl bg-surface-muted text-ink-muted">
+      <div className="float mb-2 grid size-12 place-items-center rounded-2xl bg-surface-muted text-ink-muted">
         <span className="text-xl">＋</span>
       </div>
       <p className="font-medium">{title}</p>

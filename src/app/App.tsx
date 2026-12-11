@@ -431,7 +431,7 @@ export default function App() {
           </div>
         )}
         {notice && (
-          <div className="border-b border-line bg-success/10 px-5 py-2.5 text-sm text-success" role="status">
+          <div className="fade-up border-b border-line bg-success/10 px-5 py-2.5 text-sm text-success" role="status">
             {notice}
           </div>
         )}

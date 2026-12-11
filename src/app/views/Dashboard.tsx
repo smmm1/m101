@@ -58,7 +58,7 @@ export function Dashboard({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm text-ink-muted">พ.ศ. {Number(year) + 2500}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">สวัสดี, {displayName}</h1>
+          <h1 className="grad-text mt-1 text-2xl font-semibold tracking-tight">สวัสดี, {displayName}</h1>
         </div>
         <button onClick={() => onNavigate('businesses')} className="flex items-center gap-1 text-sm font-medium text-accent hover:opacity-80">
           ไปที่ทะเบียนกิจการ <ArrowRight size={15} />
