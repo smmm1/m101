@@ -25,9 +25,55 @@ export interface ParsedSheet {
   headerRow: number;
   headers: string[];
   map: ColumnMap;
+  /** How each mapped field was found: by its header text, or by looking at the column's values. */
+  sources: Partial<Record<ImportKey, 'header' | 'content'>>;
 }
 
 const norm = (s: unknown) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+// Header comparison ignores spacing and punctuation, so "Tax ID", "tax-id" and "tax_id" all match.
+const clean = (s: unknown) => String(s ?? '').toLowerCase().replace(/[\s.\-_()#:/]+/g, '');
+
+function editDistance(a: string, b: string) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+/** How well a header cell matches an alias: 3 exact, 2 contains, 1 close spelling, 0 no match. */
+function headerScore(cell: string, alias: string) {
+  const c = clean(cell);
+  const a = clean(alias);
+  if (!c || !a) return 0;
+  if (c === a) return 3;
+  if (a.length >= 3 && c.includes(a)) return 2;
+  if (a.length >= 4 && c.length >= 4 && editDistance(c, a) <= 1) return 1;
+  return 0;
+}
+
+const DATE_RE = /^\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}$|^\d{4}-\d{2}-\d{2}/;
+const TAX_RE = /^[\d\s-]+$/;
+const COMPANY_RE = /บริษัท|จำกัด|หจก|บจก|บมจ|ห้างหุ้นส่วน|company|\bco\b|\bltd\b/i;
+
+/** Looks at the values of an unclaimed column and returns how many of them fit a field (0 to 1). */
+function contentRatio(values: string[], field: ImportKey) {
+  if (!values.length) return 0;
+  const hits = values.filter((v) => {
+    switch (field) {
+      case 'taxId': return TAX_RE.test(v) && [12, 13].includes(onlyDigits(v).length);
+      case 'status': return norm(v) in STATUS_WORDS;
+      case 'type': return norm(v) in TYPE_WORDS;
+      case 'auditorDate': return DATE_RE.test(v);
+      case 'companyName': return v.length >= 3 && COMPANY_RE.test(v);
+      default: return false;
+    }
+  });
+  return hits.length / values.length;
+}
 
 export async function readWorkbook(file: File): Promise<XLSX.WorkBook> {
   // CSV is decoded as UTF-8 explicitly; otherwise Thai headers can be guessed as a legacy code page.
@@ -39,20 +85,55 @@ export async function readWorkbook(file: File): Promise<XLSX.WorkBook> {
   return XLSX.read(buffer, { type: 'array', cellDates: false });
 }
 
+/** Assigns each field to one column: the best header match first, then the column values for the rest. */
+function assignColumns(cells: string[], sample: (col: number) => string[]) {
+  const pairs: { field: ImportKey; col: number; score: number }[] = [];
+  for (const field of IMPORT_FIELDS) {
+    cells.forEach((cell, col) => {
+      const score = Math.max(0, ...field.aliases.map((a) => headerScore(cell, a)));
+      if (score > 0) pairs.push({ field: field.key, col, score });
+    });
+  }
+  pairs.sort((x, y) => y.score - x.score || x.col - y.col);
+  const map: ColumnMap = {};
+  const sources: ParsedSheet['sources'] = {};
+  const usedCols = new Set<number>();
+  for (const p of pairs) {
+    if (map[p.field] !== undefined || usedCols.has(p.col)) continue;
+    map[p.field] = p.col;
+    sources[p.field] = 'header';
+    usedCols.add(p.col);
+  }
+  // Fields without a matching header: look at which unclaimed column's values fit best.
+  for (const field of ['taxId', 'companyName', 'status', 'type', 'auditorDate'] as ImportKey[]) {
+    if (map[field] !== undefined) continue;
+    let best = { col: -1, ratio: 0 };
+    cells.forEach((_, col) => {
+      if (usedCols.has(col)) return;
+      const ratio = contentRatio(sample(col), field);
+      if (ratio > best.ratio) best = { col, ratio };
+    });
+    if (best.col >= 0 && best.ratio >= 0.6) {
+      map[field] = best.col;
+      sources[field] = 'content';
+      usedCols.add(best.col);
+    }
+  }
+  return { map, sources };
+}
+
 /** Find the header row (within the first 30 rows) and map each field to a column. */
 export function parseSheet(wb: XLSX.WorkBook, name: string): ParsedSheet {
   const sheet = wb.Sheets[name];
   const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: false });
-  let best = { row: 0, score: -1, map: {} as ColumnMap };
-  for (let r = 0; r < Math.min(rows.length, 30); r++) {
-    const cells = (rows[r] as unknown[]).map(norm);
-    const map: ColumnMap = {};
-    for (const field of IMPORT_FIELDS) {
-      const idx = cells.findIndex((c) => c && field.aliases.some((a) => c === a || (a.length >= 4 && c.includes(a))));
-      if (idx >= 0) map[field.key] = idx;
-    }
-    const score = Object.keys(map).length;
-    if (score > best.score) best = { row: r, score, map };
+  const candidates = Math.min(rows.length, 30);
+  let best: ReturnType<typeof assignColumns> & { row: number; score: number } = { row: 0, score: -1, map: {}, sources: {} };
+  for (let r = 0; r < candidates; r++) {
+    const cells = (rows[r] as unknown[]).map((c) => String(c ?? ''));
+    const sample = (col: number) => rows.slice(r + 1, r + 51).map((row) => String((row as unknown[])[col] ?? '').trim()).filter(Boolean);
+    const result = assignColumns(cells, sample);
+    const headerHits = Object.values(result.sources).filter((v) => v === 'header').length;
+    if (headerHits > best.score) best = { ...result, row: r, score: headerHits };
   }
   return {
     name,
@@ -60,6 +141,7 @@ export function parseSheet(wb: XLSX.WorkBook, name: string): ParsedSheet {
     headerRow: best.row,
     headers: ((rows[best.row] as unknown[]) || []).map((c) => String(c ?? '')),
     map: best.map,
+    sources: best.sources,
   };
 }
 
@@ -90,6 +172,9 @@ export function buildRecords(sheet: ParsedSheet, now = new Date().toISOString())
     const idx = sheet.map[key];
     return idx === undefined ? '' : String((row as unknown[])[idx] ?? '').trim();
   };
+  // Columns the user did not map keep their header and value inside the remark, so nothing is lost.
+  const mappedCols = new Set(Object.values(sheet.map));
+  const unmapped = sheet.headers.map((_, col) => col).filter((col) => !mappedCols.has(col));
   const records: BusinessRecord[] = [];
   const errors: { line: number; reason: string }[] = [];
   sheet.rows.forEach((row, i) => {
@@ -116,7 +201,11 @@ export function buildRecords(sheet: ParsedSheet, now = new Date().toISOString())
       password: get(cells, 'password') || randomSecret(10),
       eFilingCode: get(cells, 'eFilingCode'),
       ssoCode: get(cells, 'ssoCode'),
-      remark: get(cells, 'remark'),
+      remark: [get(cells, 'remark'), ...unmapped.map((col) => {
+        const value = String((cells as unknown[])[col] ?? '').trim();
+        const header = sheet.headers[col]?.trim();
+        return value && header ? `${header}: ${value}` : '';
+      })].filter(Boolean).join(' | '),
       isVerifiedDbd: false,
       sourceType: 'excel',
       createdAt: now,

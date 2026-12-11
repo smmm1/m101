@@ -123,9 +123,13 @@ export function Import({ records, year, onApply }: Props) {
                   ))}
                 </Select>
               </Field>
-              <div className="text-sm text-ink-muted sm:pt-7">หัวตารางอยู่แถวที่ {sheet.headerRow + 1}</div>
+              <div className="text-sm text-ink-muted sm:pt-7">
+                หัวตารางอยู่แถวที่ {sheet.headerRow + 1}
+                {' · '}จับคู่อัตโนมัติ {Object.keys(sheet.sources).length} ช่อง
+                {' · '}คอลัมน์ที่ไม่รู้จักจะเก็บไว้ในหมายเหตุ
+              </div>
               {IMPORT_FIELDS.map((f) => (
-                <Field key={f.key} label={f.label + (f.key === 'companyName' || f.key === 'taxId' ? ' *' : '')}>
+                <Field key={f.key} label={f.label + (f.key === 'companyName' || f.key === 'taxId' ? ' *' : '') + (sheet.sources[f.key as ImportKey] === 'content' ? ' · เดาจากข้อมูลในคอลัมน์' : '')}>
                   <Select
                     value={map[f.key as ImportKey] ?? ''}
                     onChange={(e) => {
