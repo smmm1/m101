@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BadgeCheck, Building2, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, Pencil, Plus, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../ui';
 import { formatDate, isValidTaxId, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
@@ -226,10 +227,12 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
 function Secret({ label, value }: { label: string; value: string }) {
   const [shown, setShown] = useState(false);
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs text-ink-muted">{label}</span>
+    <div className={`flex flex-col gap-1.5 rounded-xl border p-3 ${value ? 'border-line bg-surface' : 'border-warn/40 bg-warn/10'}`}>
+      <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+        <KeyRound size={13} /> {label}
+      </span>
       <div className="flex items-center gap-2">
-        <span className="font-mono text-sm">{value ? (shown ? value : '••••••••') : '—'}</span>
+        <span className={`font-mono text-sm ${value ? '' : 'text-warn'}`}>{value ? (shown ? value : '••••••••') : 'ยังไม่มีข้อมูล'}</span>
         {value && (
           <button onClick={() => setShown((v) => !v)} className="text-ink-muted hover:text-ink" aria-label={shown ? 'ซ่อน' : 'แสดง'}>
             {shown ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -285,32 +288,65 @@ function DetailDialog({
         )
       }
     >
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-        <Item label="ลำดับ" value={record.sequenceNo} />
-        <Item label="ประเภท" value={TYPE_LABEL[record.type]} />
-        <Item label="เลขผู้เสียภาษี" value={record.taxId} mono />
-        <Item label="สถานะ" value={STATUS_LABEL[record.status]} />
-        <Item label="วันที่ผู้สอบบัญชี" value={record.auditorDate} />
-        <Item label="ยืนยันกับ DBD แล้ว" value={record.isVerifiedDbd ? 'ใช่' : 'ยัง'} />
-        <Item label="หมายเหตุ" value={record.remark} wide />
-        <div className="col-span-2 grid grid-cols-3 gap-4 rounded-lg bg-surface-muted p-4">
+      <div className="text-sm">
+        <div className="mb-5 overflow-hidden rounded-xl border border-line">
+          <div className={`h-1.5 ${STATUS_BAR[record.status]}`} />
+          <div className="flex flex-wrap items-center gap-2 p-4">
+            <Badge tone={STATUS_TONE[record.status]}>{STATUS_LABEL[record.status]}</Badge>
+            <Badge tone="neutral">{TYPE_LABEL[record.type]}</Badge>
+            {record.isVerifiedDbd ? (
+              <Badge tone="success">ยืนยัน DBD แล้ว</Badge>
+            ) : (
+              <Badge tone="warn">ยังไม่ยืนยัน DBD</Badge>
+            )}
+          </div>
+        </div>
+
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">ข้อมูลกิจการ</h3>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+          <Item label="ลำดับ" value={record.sequenceNo} icon={<Hash size={15} />} />
+          <Item label="ประเภท" value={TYPE_LABEL[record.type]} icon={<Building2 size={15} />} />
+          <Item label="เลขผู้เสียภาษี" value={record.taxId} icon={<FileText size={15} />} mono />
+          <Item label="วันที่ผู้สอบบัญชี" value={record.auditorDate} icon={<CalendarDays size={15} />} />
+          <Item label="ยืนยันกับ DBD" value={record.isVerifiedDbd ? 'ยืนยันแล้ว' : 'ยังไม่ยืนยัน'} icon={<BadgeCheck size={15} />} />
+          <Item label="หมายเหตุ" value={record.remark} icon={<StickyNote size={15} />} wide />
+        </dl>
+
+        <h3 className="mb-3 mt-6 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          ข้อมูลเข้าระบบ
+          {!record.password || !record.eFilingCode || !record.ssoCode ? (
+            <span className="flex items-center gap-1 normal-case tracking-normal text-warn">
+              <TriangleAlert size={13} /> ขาดข้อมูลบางส่วน
+            </span>
+          ) : null}
+        </h3>
+        <div className="grid grid-cols-3 gap-3">
           <Secret label="รหัสผ่าน" value={record.password} />
           <Secret label="รหัส e-Filing" value={record.eFilingCode} />
           <Secret label="รหัส SSO" value={record.ssoCode} />
         </div>
-      </dl>
+      </div>
     </Dialog>
   );
 }
 
-function Item({ label, value, mono, wide }: { label: string; value: string; mono?: boolean; wide?: boolean }) {
+function Item({ label, value, icon, mono, wide }: { label: string; value: string; icon: ReactNode; mono?: boolean; wide?: boolean }) {
   return (
-    <div className={wide ? 'col-span-2' : ''}>
-      <dt className="text-xs text-ink-muted">{label}</dt>
-      <dd className={`mt-0.5 ${mono ? 'font-mono' : ''}`}>{value || '—'}</dd>
+    <div className={`flex items-start gap-3 ${wide ? 'col-span-2' : ''}`}>
+      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">{icon}</span>
+      <div className="min-w-0">
+        <dt className="text-xs text-ink-muted">{label}</dt>
+        <dd className={`mt-0.5 break-words ${mono ? 'font-mono' : ''} ${value ? '' : 'text-ink-muted'}`}>{value || 'ยังไม่มีข้อมูล'}</dd>
+      </div>
     </div>
   );
 }
+
+const STATUS_BAR: Record<BusinessStatus, string> = {
+  pending: 'bg-amber-400',
+  in_progress: 'bg-indigo-500',
+  completed: 'bg-emerald-500',
+};
 
 function RecordForm({
   initial,
