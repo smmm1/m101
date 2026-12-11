@@ -48,4 +48,37 @@ export const api = {
     request<unknown>(`/api/annual-tasks/${encodeURIComponent(id)}`, { method: 'PUT', body: json(task) }),
   deleteTask: (id: string) =>
     request<unknown>(`/api/annual-tasks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  bootstrapStatus: () =>
+    request<{ needsBootstrap: boolean; bootstrapReady: boolean; bootstrapMode: string }>('/api/auth/bootstrap-status'),
+  bootstrap: (payload: { bootstrapKey: string; username: string; password: string; passwordConfirm: string }) =>
+    request<{ user: SessionUser }>('/api/auth/bootstrap', { method: 'POST', body: json(payload) }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ ok: boolean }>('/api/auth/change-password', { method: 'POST', body: json({ currentPassword, newPassword }) }),
+  listUsers: () =>
+    request<{ users: ManagedUser[] }>('/api/admin/users'),
+  createUser: (payload: { username: string; displayName: string; password: string }) =>
+    request<{ ok: boolean }>('/api/admin/users', { method: 'POST', body: json(payload) }),
+  updateUser: (id: string, payload: { username?: string; displayName?: string; accountStatus?: string; newPassword?: string }) =>
+    request<{ ok: boolean }>(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: json(payload) }),
+  activity: () => request<{ events: ActivityEvent[] }>('/api/admin/activity'),
 };
+
+export interface ManagedUser {
+  id: string;
+  username: string;
+  display_name: string | null;
+  role: string;
+  account_status: string;
+  local_password_set: number;
+  created_at: string;
+}
+
+export interface ActivityEvent {
+  id: string;
+  actor_user_id: string | null;
+  action: string;
+  resource_type: string;
+  resource_id: string | null;
+  metadata_json: string | null;
+  created_at: string;
+}

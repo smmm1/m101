@@ -1,0 +1,277 @@
+import { useEffect, useState } from 'react';
+import { KeyRound, Plus } from 'lucide-react';
+import { api, type ActivityEvent, type ManagedUser } from '../api';
+import { Badge, Button, Card, Dialog, Field, Input, PageHeader, Spinner } from '../ui';
+import { formatDate } from '../format';
+
+type Tab = 'members' | 'activity';
+
+export function Members() {
+  const [tab, setTab] = useState<Tab>('members');
+  return (
+    <>
+      <PageHeader title="สมาชิกและกิจกรรม" description="จัดการบัญชีสมาชิกและดูประวัติการใช้งาน (เฉพาะ Owner)" />
+      <div className="mb-4 inline-flex gap-1 rounded-lg border border-line bg-surface p-1">
+        {(['members', 'activity'] as Tab[]).map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`rounded-md px-3 py-1.5 text-sm ${tab === t ? 'bg-accent-soft font-medium text-accent' : 'text-ink-muted hover:text-ink'}`}
+          >
+            {t === 'members' ? 'สมาชิก' : 'กิจกรรม'}
+          </button>
+        ))}
+      </div>
+      {tab === 'members' ? <MemberList /> : <ActivityList />}
+    </>
+  );
+}
+
+function MemberList() {
+  const [users, setUsers] = useState<ManagedUser[] | null>(null);
+  const [error, setError] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<ManagedUser | null>(null);
+
+  const load = () =>
+    api
+      .listUsers()
+      .then((r) => setUsers(r.users))
+      .catch((e) => setError(e instanceof Error ? e.message : 'โหลดรายชื่อไม่สำเร็จ'));
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  return (
+    <>
+      <div className="mb-3 flex justify-end">
+        <Button variant="primary" onClick={() => setCreating(true)}>
+          <Plus size={16} /> เพิ่มสมาชิก
+        </Button>
+      </div>
+      {error && <p className="mb-3 text-sm text-danger" role="alert">{error}</p>}
+      {!users && !error && <Spinner label="กำลังโหลด…" />}
+      {users && (
+        <Card className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="border-b border-line text-left text-ink-muted">
+              <tr>
+                <th className="px-4 py-3 font-medium">ชื่อผู้ใช้</th>
+                <th className="px-4 py-3 font-medium">ชื่อที่แสดง</th>
+                <th className="px-4 py-3 font-medium">บทบาท</th>
+                <th className="px-4 py-3 font-medium">สถานะ</th>
+                <th className="px-4 py-3 font-medium">เข้าระบบได้</th>
+                <th className="w-12 px-4 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id} className="border-b border-line last:border-0">
+                  <td className="px-4 py-3 font-mono text-xs">{u.username}</td>
+                  <td className="px-4 py-3">{u.display_name || '—'}</td>
+                  <td className="px-4 py-3">{u.role === 'admin' ? 'Owner' : 'สมาชิก'}</td>
+                  <td className="px-4 py-3">
+                    <Badge tone={u.account_status === 'active' ? 'success' : 'danger'}>
+                      {u.account_status === 'active' ? 'ใช้งาน' : 'ระงับ'}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    {u.local_password_set ? 'ได้' : <span className="text-warn">ยังไม่ตั้งรหัสผ่าน</span>}
+                  </td>
+                  <td className="px-4 py-3">
+                    {u.role !== 'admin' && (
+                      <button onClick={() => setEditing(u)} className="text-ink-muted hover:text-ink" aria-label="แก้ไข">
+                        <KeyRound size={16} />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
+      {creating && (
+        <CreateMember
+          onClose={() => setCreating(false)}
+          onDone={() => {
+            setCreating(false);
+            load();
+          }}
+        />
+      )}
+      {editing && (
+        <EditMember
+          user={editing}
+          onClose={() => setEditing(null)}
+          onDone={() => {
+            setEditing(null);
+            load();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function CreateMember({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) return setError('ID ต้องยาว 3–32 ตัว ใช้ได้เฉพาะ a-z, 0-9, จุด, ขีดกลาง หรือขีดล่าง');
+    if (password.length < 12) return setError('รหัสผ่านต้องมีอย่างน้อย 12 ตัวอักษร');
+    setBusy(true);
+    try {
+      await api.createUser({ username, displayName: displayName.trim(), password });
+      onDone();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'สร้างบัญชีไม่สำเร็จ');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      title="เพิ่มสมาชิก"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            ยกเลิก
+          </Button>
+          <Button variant="primary" onClick={submit} disabled={busy}>
+            สร้างบัญชี
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        <Field label="ชื่อผู้ใช้">
+          <Input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
+        </Field>
+        <Field label="ชื่อที่แสดง">
+          <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+        </Field>
+        <Field label="รหัสผ่านเริ่มต้น" hint="อย่างน้อย 12 ตัวอักษร ส่งให้สมาชิกผ่านช่องทางที่ปลอดภัย">
+          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+      </div>
+    </Dialog>
+  );
+}
+
+function EditMember({ user, onClose, onDone }: { user: ManagedUser; onClose: () => void; onDone: () => void }) {
+  const [displayName, setDisplayName] = useState(user.display_name ?? '');
+  const [active, setActive] = useState(user.account_status === 'active');
+  const [newPassword, setNewPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (newPassword && newPassword.length < 12) return setError('รหัสผ่านใหม่ต้องมีอย่างน้อย 12 ตัวอักษร');
+    setBusy(true);
+    try {
+      await api.updateUser(user.id, {
+        displayName: displayName.trim(),
+        accountStatus: active ? 'active' : 'suspended',
+        ...(newPassword ? { newPassword } : {}),
+      });
+      onDone();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'บันทึกไม่สำเร็จ');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      title={`แก้ไข ${user.username}`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            ยกเลิก
+          </Button>
+          <Button variant="primary" onClick={submit} disabled={busy}>
+            บันทึก
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        <Field label="ชื่อที่แสดง">
+          <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+        </Field>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+          อนุญาตให้เข้าระบบ
+        </label>
+        <Field label="ตั้งรหัสผ่านใหม่" hint="เว้นว่างไว้หากไม่ต้องการเปลี่ยน ระบบจะออกจากระบบทุกเครื่องของบัญชีนี้">
+          <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+        </Field>
+        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+      </div>
+    </Dialog>
+  );
+}
+
+function ActivityList() {
+  const [events, setEvents] = useState<ActivityEvent[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api
+      .activity()
+      .then((r) => setEvents(r.events))
+      .catch((e) => setError(e instanceof Error ? e.message : 'โหลดกิจกรรมไม่สำเร็จ'));
+  }, []);
+
+  if (error) return <p className="text-sm text-danger" role="alert">{error}</p>;
+  if (!events) return <Spinner label="กำลังโหลด…" />;
+
+  return (
+    <Card className="overflow-x-auto">
+      <table className="w-full min-w-[560px] text-sm">
+        <thead className="border-b border-line text-left text-ink-muted">
+          <tr>
+            <th className="px-4 py-3 font-medium">เวลา</th>
+            <th className="px-4 py-3 font-medium">การกระทำ</th>
+            <th className="px-4 py-3 font-medium">ประเภท</th>
+            <th className="px-4 py-3 font-medium">รายละเอียด</th>
+          </tr>
+        </thead>
+        <tbody>
+          {events.map((e) => (
+            <tr key={e.id} className="border-b border-line last:border-0">
+              <td className="px-4 py-3 text-ink-muted">{formatDate(e.created_at)}</td>
+              <td className="px-4 py-3 font-mono text-xs">{e.action}</td>
+              <td className="px-4 py-3">{e.resource_type}</td>
+              <td className="px-4 py-3 text-ink-muted">{e.metadata_json ? truncate(e.metadata_json) : '—'}</td>
+            </tr>
+          ))}
+          {events.length === 0 && (
+            <tr>
+              <td colSpan={4} className="px-4 py-12 text-center text-ink-muted">
+                ยังไม่มีกิจกรรม
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+function truncate(s: string) {
+  return s.length > 120 ? s.slice(0, 117) + '…' : s;
+}

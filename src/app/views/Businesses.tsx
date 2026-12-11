@@ -25,6 +25,8 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
   const [typeFilter, setTypeFilter] = useState<'all' | BusinessType>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<BusinessRecord | 'new' | null>(null);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [bulkConfirm, setBulkConfirm] = useState(false);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -46,6 +48,28 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
   const remove = (id: string) => {
     onChange(records.filter((r) => r.id !== id));
     setSelectedId(null);
+    setChecked((s) => {
+      const next = new Set(s);
+      next.delete(id);
+      return next;
+    });
+  };
+
+  const toggle = (id: string) =>
+    setChecked((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const allVisibleChecked = visible.length > 0 && visible.every((r) => checked.has(r.id));
+  const toggleAll = () => setChecked(allVisibleChecked ? new Set() : new Set(visible.map((r) => r.id)));
+
+  const removeChecked = () => {
+    onChange(records.filter((r) => !checked.has(r.id)));
+    setChecked(new Set());
+    setBulkConfirm(false);
   };
 
   const filters: { id: Filter; label: string }[] = [
@@ -90,10 +114,38 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
         <Input value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="กรองในรายการ…" className="ml-auto w-full sm:w-64" />
       </div>
 
+      {checked.size > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-accent-soft px-4 py-2.5 text-sm">
+          <span>เลือกไว้ {checked.size} รายการ</span>
+          <div className="ml-auto flex gap-2">
+            <Button variant="ghost" onClick={() => setChecked(new Set())}>
+              ยกเลิกการเลือก
+            </Button>
+            {bulkConfirm ? (
+              <>
+                <Button variant="ghost" onClick={() => setBulkConfirm(false)}>
+                  ไม่ลบ
+                </Button>
+                <Button variant="danger" onClick={removeChecked}>
+                  ยืนยันลบ {checked.size} รายการ
+                </Button>
+              </>
+            ) : (
+              <Button variant="danger" onClick={() => setBulkConfirm(true)}>
+                <Trash2 size={15} /> ลบที่เลือก
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="border-b border-line text-left text-ink-muted">
             <tr>
+              <th className="w-10 px-4 py-3">
+                <input type="checkbox" aria-label="เลือกทั้งหมด" checked={allVisibleChecked} onChange={toggleAll} className="size-4 accent-[var(--accent)]" />
+              </th>
               <th className="px-4 py-3 font-medium">ลำดับ</th>
               <th className="px-4 py-3 font-medium">ชื่อกิจการ</th>
               <th className="px-4 py-3 font-medium">เลขผู้เสียภาษี</th>
@@ -109,6 +161,15 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
                 onClick={() => setSelectedId(r.id)}
                 className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-muted"
               >
+                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    aria-label={`เลือก ${r.companyName}`}
+                    checked={checked.has(r.id)}
+                    onChange={() => toggle(r.id)}
+                    className="size-4 accent-[var(--accent)]"
+                  />
+                </td>
                 <td className="px-4 py-3 text-ink-muted">{r.sequenceNo}</td>
                 <td className="px-4 py-3 font-medium">{r.companyName || '—'}</td>
                 <td className="px-4 py-3 font-mono text-xs text-ink-muted">{r.taxId || '—'}</td>
@@ -121,7 +182,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
             ))}
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-ink-muted">
+                <td colSpan={7} className="px-4 py-12 text-center text-ink-muted">
                   ไม่พบรายการ
                 </td>
               </tr>

@@ -1,26 +1,45 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, ClipboardList, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings as SettingsIcon } from 'lucide-react';
+import {
+  Building2,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Settings as SettingsIcon,
+  Undo2,
+  Upload,
+  Users,
+} from 'lucide-react';
 import { api, ApiError } from './api';
 import { Badge, Button, Dialog, Field, Input, Spinner } from './ui';
 import { fiscalYearLabel } from './format';
 import type { BusinessRecord, DirectoryData, SessionUser } from './types';
 import { Login } from './Login';
+import { Bootstrap } from './Bootstrap';
 import { Dashboard } from './views/Dashboard';
 import { Businesses } from './views/Businesses';
 import { Tasks } from './views/Tasks';
+import { Import } from './views/Import';
+import { Members } from './views/Members';
 import { Settings, type ThemeChoice } from './views/Settings';
 
-type Route = 'dashboard' | 'businesses' | 'tasks' | 'settings';
+type Route = 'dashboard' | 'businesses' | 'import' | 'tasks' | 'members' | 'settings';
 type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
+type Snapshot = Pick<DirectoryData, 'recordsByYear' | 'availableYears'>;
 
-const NAV: { id: Route; label: string; icon: typeof LayoutDashboard }[] = [
+const NAV: { id: Route; label: string; icon: typeof LayoutDashboard; ownerOnly?: boolean }[] = [
   { id: 'dashboard', label: 'ภาพรวม', icon: LayoutDashboard },
   { id: 'businesses', label: 'ทะเบียนกิจการ', icon: Building2 },
+  { id: 'import', label: 'นำเข้าข้อมูล', icon: Upload, ownerOnly: true },
   { id: 'tasks', label: 'งานประจำปี', icon: ClipboardList },
+  { id: 'members', label: 'สมาชิก', icon: Users, ownerOnly: true },
   { id: 'settings', label: 'ตั้งค่า', icon: SettingsIcon },
 ];
 
 const THEME_KEY = 'm101-theme';
+const HISTORY_LIMIT = 30;
 
 function applyTheme(choice: ThemeChoice) {
   const dark = choice === 'dark' || (choice === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -30,6 +49,7 @@ function applyTheme(choice: ThemeChoice) {
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [checking, setChecking] = useState(true);
+  const [needsBootstrap, setNeedsBootstrap] = useState(false);
   const [data, setData] = useState<DirectoryData | null>(null);
   const [loadError, setLoadError] = useState('');
   const [year, setYear] = useState('');
@@ -39,11 +59,18 @@ export default function App() {
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [saveError, setSaveError] = useState('');
   const [conflict, setConflict] = useState(false);
+  const [notice, setNotice] = useState('');
   const [addYearOpen, setAddYearOpen] = useState(false);
   const [newYear, setNewYear] = useState('');
   const [theme, setThemeState] = useState<ThemeChoice>(() => (localStorage.getItem(THEME_KEY) as ThemeChoice) || 'system');
   const searchRef = useRef<HTMLInputElement>(null);
   const dirty = useRef(false);
+  const dataRef = useRef<DirectoryData | null>(null);
+  dataRef.current = data;
+  const history = useRef<Snapshot[]>([]);
+  const [historyCount, setHistoryCount] = useState(0);
+
+  const isOwner = user?.role === 'admin';
 
   const setTheme = useCallback((choice: ThemeChoice) => {
     localStorage.setItem(THEME_KEY, choice);
@@ -64,6 +91,8 @@ export default function App() {
     try {
       const loaded = await api.loadData();
       dirty.current = false;
+      history.current = [];
+      setHistoryCount(0);
       setData(loaded);
       setConflict(false);
       setSaveState('idle');
@@ -77,19 +106,40 @@ export default function App() {
     api
       .me()
       .then(async ({ user: me }) => {
-        setUser(me);
-        if (me) await loadData();
+        if (me) {
+          setUser(me);
+          await loadData();
+          return;
+        }
+        const status = await api.bootstrapStatus().catch(() => null);
+        setNeedsBootstrap(Boolean(status?.needsBootstrap && status.bootstrapReady));
       })
       .catch(() => setLoadError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'))
       .finally(() => setChecking(false));
   }, [loadData]);
 
-  // Apply a local edit. Marks the snapshot dirty so the debounced saver writes it.
-  const update = useCallback((fn: (prev: DirectoryData) => DirectoryData) => {
+  /** Apply a local edit. `track` pushes the previous state onto the undo stack. */
+  const update = useCallback((fn: (prev: DirectoryData) => DirectoryData, track = true) => {
+    const prev = dataRef.current;
+    if (!prev) return;
+    if (track) {
+      history.current = [...history.current.slice(-(HISTORY_LIMIT - 1)), { recordsByYear: prev.recordsByYear, availableYears: prev.availableYears }];
+      setHistoryCount(history.current.length);
+    }
+    const next = fn(prev);
+    dataRef.current = next;
+    setData(next);
     dirty.current = true;
     setSaveState('pending');
-    setData((prev) => (prev ? fn(prev) : prev));
   }, []);
+
+  const undo = useCallback(() => {
+    const snap = history.current.pop();
+    setHistoryCount(history.current.length);
+    if (!snap) return;
+    update((prev) => ({ ...prev, recordsByYear: snap.recordsByYear, availableYears: snap.availableYears }), false);
+    setYear((current) => (snap.availableYears.includes(current) ? current : snap.availableYears[0]));
+  }, [update]);
 
   const records = useMemo<BusinessRecord[]>(() => (data && year ? data.recordsByYear[year] || [] : []), [data, year]);
 
@@ -117,9 +167,7 @@ export default function App() {
       } catch (err) {
         dirty.current = true;
         setSaveState('error');
-        if (err instanceof ApiError && err.conflict) {
-          setConflict(true);
-        }
+        if (err instanceof ApiError && err.conflict) setConflict(true);
         setSaveError(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ');
       }
     }, 600);
@@ -128,9 +176,7 @@ export default function App() {
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
-      if (dirty.current || saveState === 'saving') {
-        event.preventDefault();
-      }
+      if (dirty.current || saveState === 'saving') event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
@@ -138,20 +184,32 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      const mod = event.metaKey || event.ctrlKey;
+      if (mod && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setRoute('businesses');
         window.setTimeout(() => searchRef.current?.focus(), 0);
+      } else if (mod && event.key.toLowerCase() === 'z' && !event.shiftKey) {
+        const target = event.target as HTMLElement | null;
+        if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+        event.preventDefault();
+        undo();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [undo]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(''), 4000);
+    return () => window.clearTimeout(t);
+  }, [notice]);
 
   const retrySave = () => {
     if (!data) return;
     setConflict(false);
-    update((prev) => ({ ...prev }));
+    update((prev) => ({ ...prev }), false);
   };
 
   const addYear = () => {
@@ -174,6 +232,7 @@ export default function App() {
     setUser(null);
     setData(null);
     dirty.current = false;
+    history.current = [];
   };
 
   if (checking) {
@@ -185,6 +244,17 @@ export default function App() {
   }
 
   if (!user) {
+    if (needsBootstrap) {
+      return (
+        <Bootstrap
+          onDone={async (me) => {
+            setNeedsBootstrap(false);
+            setUser(me);
+            await loadData();
+          }}
+        />
+      );
+    }
     return (
       <Login
         onSuccess={async (me) => {
@@ -203,6 +273,8 @@ export default function App() {
     error: 'บันทึกไม่สำเร็จ',
   };
 
+  const visibleNav = NAV.filter((n) => !n.ownerOnly || isOwner);
+
   return (
     <div className="flex h-full">
       <aside className={`flex shrink-0 flex-col border-r border-line bg-surface transition-all ${sidebarOpen ? 'w-60' : 'w-16'}`}>
@@ -213,7 +285,7 @@ export default function App() {
           </Button>
         </div>
         <nav className="flex flex-1 flex-col gap-1 p-2">
-          {NAV.map(({ id, label, icon: Icon }) => (
+          {visibleNav.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setRoute(id)}
@@ -255,12 +327,12 @@ export default function App() {
             />
           </div>
           <div className="ml-auto flex items-center gap-3">
-            <span
-              className={`text-xs ${saveState === 'error' ? 'text-danger' : 'text-ink-muted'}`}
-              aria-live="polite"
-            >
+            <span className={`text-xs ${saveState === 'error' ? 'text-danger' : 'text-ink-muted'}`} aria-live="polite">
               {saveLabel[saveState]}
             </span>
+            <Button variant="ghost" className="py-1.5" onClick={undo} disabled={historyCount === 0} title="ย้อนกลับ (Ctrl Z)">
+              <Undo2 size={16} />
+            </Button>
             {data && (
               <select
                 value={year}
@@ -275,9 +347,11 @@ export default function App() {
                 ))}
               </select>
             )}
-            <Button onClick={() => setAddYearOpen(true)} className="py-1.5">
-              เพิ่มรอบปี
-            </Button>
+            {isOwner && (
+              <Button onClick={() => setAddYearOpen(true)} className="py-1.5">
+                เพิ่มรอบปี
+              </Button>
+            )}
           </div>
         </header>
 
@@ -299,6 +373,11 @@ export default function App() {
             </Button>
           </div>
         )}
+        {notice && (
+          <div className="border-b border-line bg-success/10 px-5 py-2.5 text-sm text-success" role="status">
+            {notice}
+          </div>
+        )}
 
         <main className="min-h-0 flex-1 overflow-y-auto p-6">
           {loadError && (
@@ -311,10 +390,24 @@ export default function App() {
           {data && route === 'businesses' && (
             <Businesses records={records} year={year} search={search} onSearchChange={setSearch} onChange={setRecords} />
           )}
+          {data && route === 'import' && isOwner && (
+            <Import
+              records={records}
+              year={year}
+              onApply={(next, s) => {
+                update((prev) => ({ ...prev, recordsByYear: { ...prev.recordsByYear, [year]: next } }));
+                setNotice(`นำเข้า ${s.fileName}: เพิ่มใหม่ ${s.created} · อัปเดต ${s.updated} · ข้าม ${s.skipped}`);
+                setRoute('businesses');
+              }}
+            />
+          )}
           {data && route === 'tasks' && <Tasks year={year} businesses={records} />}
+          {data && route === 'members' && isOwner && <Members />}
           {data && route === 'settings' && (
             <Settings
               data={data}
+              year={year}
+              records={records}
               user={user}
               theme={theme}
               onThemeChange={setTheme}
@@ -322,6 +415,8 @@ export default function App() {
                 update(() => next);
                 setYear(next.availableYears[0] || '69');
               }}
+              onEditData={(fn) => update(fn)}
+              onSelectYear={setYear}
             />
           )}
         </main>
