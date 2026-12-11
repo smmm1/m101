@@ -17,6 +17,7 @@ import { Badge, Button, Dialog, Field, Input, Spinner } from './ui';
 import { fiscalYearLabel } from './format';
 import type { BusinessRecord, DirectoryData, SessionUser } from './types';
 import { Login } from './Login';
+import { normalizeDirectory } from './normalize';
 import { Bootstrap } from './Bootstrap';
 import { Dashboard } from './views/Dashboard';
 import { Businesses } from './views/Businesses';
@@ -89,7 +90,7 @@ export default function App() {
   const loadData = useCallback(async () => {
     setLoadError('');
     try {
-      const loaded = await api.loadData();
+      const loaded = normalizeDirectory(await api.loadData());
       dirty.current = false;
       history.current = [];
       setHistoryCount(0);
