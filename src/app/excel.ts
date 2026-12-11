@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { onlyDigits, randomSecret } from './format';
+import { isValidTaxId, onlyDigits, randomSecret } from './format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from './types';
 
 /** Logical fields the importer can fill, with the header names that map to them. */
@@ -103,6 +103,7 @@ export function buildRecords(sheet: ParsedSheet, now = new Date().toISOString())
     const line = i + 1;
     if (!companyName) return errors.push({ line, reason: 'ไม่มีชื่อกิจการ' });
     if (taxId.length !== 13) return errors.push({ line, reason: `เลขผู้เสียภาษีไม่ครบ 13 หลัก (${taxId || 'ว่าง'})` });
+    if (!isValidTaxId(taxId)) return errors.push({ line, reason: `เลขผู้เสียภาษีไม่ผ่านการตรวจสอบ (${taxId})` });
     const statusRaw = norm(get(cells, 'status'));
     records.push({
       id: crypto.randomUUID(),

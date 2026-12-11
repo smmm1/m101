@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../ui';
-import { formatDate, onlyDigits, randomSecret } from '../format';
+import { formatDate, isValidTaxId, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
 const STATUS_TONE: Record<BusinessStatus, 'warn' | 'accent' | 'success'> = {
@@ -346,6 +346,7 @@ function RecordForm({
     const taxId = onlyDigits(form.taxId);
     if (!form.companyName.trim()) return setError('กรุณากรอกชื่อกิจการ');
     if (taxId.length !== 13) return setError('เลขผู้เสียภาษีต้องมี 13 หลัก');
+    if (!isValidTaxId(taxId)) return setError('เลขผู้เสียภาษีไม่ผ่านการตรวจสอบหลักสุดท้าย กรุณาตรวจสอบอีกครั้ง');
     const duplicate = records.find((r) => r.id !== initial?.id && onlyDigits(r.taxId) === taxId);
     if (duplicate) return setError(`เลขผู้เสียภาษีนี้ซ้ำกับ "${duplicate.companyName}"`);
     const now = new Date().toISOString();

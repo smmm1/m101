@@ -22,3 +22,11 @@ export function randomSecret(length = 10): string {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
+
+// Thai tax ID (13 digits): the last digit is a check digit computed from the first 12.
+export function isValidTaxId(value: string) {
+  if (!/^\d{13}$/.test(value)) return false;
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(value[i]) * (13 - i);
+  return (11 - (sum % 11)) % 10 === Number(value[12]);
+}
