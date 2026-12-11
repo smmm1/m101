@@ -836,16 +836,10 @@ export async function onRequest(context: { request: Request; env: Env }) {
         ).bind(workspaceAccess.workspaceId, removed, workspaceAccess.workspaceId, nextRevision, writeToken));
       }
 
-      const results = await env.DB.batch(statements);
-      const claimedRevision = Number(results[0]?.meta?.changes || 0);
-      if (claimedRevision !== 1) {
-        return json({
-          error: 'ข้อมูลถูกบันทึกจากอุปกรณ์อื่นก่อนแล้ว ระบบจึงยังไม่บันทึกข้อมูลชุดเก่านี้ เพื่อป้องกันข้อมูลใหม่สูญหาย กรุณาโหลดข้อมูลล่าสุดก่อนแก้ไขต่อ',
-          conflict: true,
-        }, 409);
-      }
-
-      // Record meaningful business changes only after the guarded D1 write succeeds.
+      const auditSql = 'INSERT INTO audit_events (id, workspace_id, actor_user_id, action, resource_type, resource_id, metadata_json, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM workspaces WHERE id = ? AND directory_revision = ? AND directory_write_token = ?)';
+      const auditGuard = [workspaceAccess.workspaceId, nextRevision, writeToken];
+      // Audit rows are built before the write and committed in the same D1 batch. Each one only
+      // inserts if this request won the revision claim, so a conflict cannot leave a false audit trail.
       const auditStatements: any[] = [];
       const importCreated: Array<Record<string, unknown>> = [];
       const importUpdated: Array<Record<string, unknown>> = [];
@@ -861,28 +855,41 @@ export async function onRequest(context: { request: Request; env: Env }) {
           const previous = beforeById.get(id);
           if (!previous) {
             if (changeContext) importCreated.push({ id, fiscalYear: year, ...previewRecord(record) });
-            auditStatements.push(env.DB.prepare('INSERT INTO audit_events (id, workspace_id, actor_user_id, action, resource_type, resource_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-              .bind(randomToken(18), workspaceAccess.workspaceId, user.id, 'business.created', 'business', id, JSON.stringify({ username: user.username, businessName: String(record.companyName || '').slice(0, 200), fiscalYear: year, recordPreview: previewRecord(record), source: changeContext ? 'import' : 'manual' }), now));
+            auditStatements.push(env.DB.prepare(auditSql)
+              .bind(randomToken(18), workspaceAccess.workspaceId, user.id, 'business.created', 'business', id, JSON.stringify({ username: user.username, businessName: String(record.companyName || '').slice(0, 200), fiscalYear: year, recordPreview: previewRecord(record), source: changeContext ? 'import' : 'manual' }), now, ...auditGuard));
           } else {
             const changedFields = Array.from(new Set([...Object.keys(previous), ...Object.keys(record)])).filter((field) => !['id', 'createdAt'].includes(field) && JSON.stringify(previous[field] ?? null) !== JSON.stringify(record[field] ?? null)).slice(0, 60);
             const changes = changedFields.filter((field) => previewFields.includes(field)).slice(0, 30).map((field) => ({ field, before: previous[field] === undefined || previous[field] === null ? '' : String(previous[field]).slice(0, 240), after: record[field] === undefined || record[field] === null ? '' : String(record[field]).slice(0, 240) }));
             if (changeContext) importUpdated.push({ id, fiscalYear: year, companyName: String(record.companyName || previous.companyName || ''), changes });
-            if (changedFields.length) auditStatements.push(env.DB.prepare('INSERT INTO audit_events (id, workspace_id, actor_user_id, action, resource_type, resource_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-              .bind(randomToken(18), workspaceAccess.workspaceId, user.id, 'business.updated', 'business', id, JSON.stringify({ username: user.username, businessName: String(record.companyName || previous.companyName || '').slice(0, 200), fiscalYear: year, changedFields, changes, source: changeContext ? 'import' : 'manual' }), now));
+            if (changedFields.length) auditStatements.push(env.DB.prepare(auditSql)
+              .bind(randomToken(18), workspaceAccess.workspaceId, user.id, 'business.updated', 'business', id, JSON.stringify({ username: user.username, businessName: String(record.companyName || previous.companyName || '').slice(0, 200), fiscalYear: year, changedFields, changes, source: changeContext ? 'import' : 'manual' }), now, ...auditGuard));
           }
         }
         for (const [id, record] of beforeById) {
-          if (id && !afterById.has(id)) auditStatements.push(env.DB.prepare('INSERT INTO audit_events (id, workspace_id, actor_user_id, action, resource_type, resource_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            .bind(randomToken(18), workspaceAccess.workspaceId, user.id, 'business.deleted', 'business', id, JSON.stringify({ username: user.username, businessName: String(record.companyName || '').slice(0, 200), fiscalYear: year }), now));
+          if (id && !afterById.has(id)) auditStatements.push(env.DB.prepare(auditSql)
+            .bind(randomToken(18), workspaceAccess.workspaceId, user.id, 'business.deleted', 'business', id, JSON.stringify({ username: user.username, businessName: String(record.companyName || '').slice(0, 200), fiscalYear: year }), now, ...auditGuard));
         }
       }
       if (changeContext && (importCreated.length || importUpdated.length)) {
         const summary = { username: user.username, fileName: changeContext.fileName, fiscalYear: changeContext.fiscalYear, createdCount: importCreated.length, updatedCount: importUpdated.length, totalChanged: importCreated.length + importUpdated.length, createdSamples: importCreated.slice(0, 12), updatedSamples: importUpdated.slice(0, 12) };
-        auditStatements.push(env.DB.prepare('INSERT INTO audit_events (id, workspace_id, actor_user_id, action, resource_type, resource_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(randomToken(18), workspaceAccess.workspaceId, user.id, 'business.imported', 'import', null, JSON.stringify(summary), now));
+        auditStatements.push(env.DB.prepare(auditSql)
+          .bind(randomToken(18), workspaceAccess.workspaceId, user.id, 'business.imported', 'import', null, JSON.stringify(summary), now, ...auditGuard));
       }
-      if (auditStatements.length) {
-        for (let offset = 0; offset < auditStatements.length; offset += 100) await env.DB.batch(auditStatements.slice(offset, offset + 100));
+      // D1 limits statements per batch, so very large imports keep their audit rows in follow-up
+      // batches. Those still carry the same write-token guard, so they only land after a successful claim.
+      const auditInline = statements.length + auditStatements.length <= 80;
+      if (auditInline) statements.push(...auditStatements);
+      const results = await env.DB.batch(statements);
+      const claimedRevision = Number(results[0]?.meta?.changes || 0);
+      if (claimedRevision !== 1) {
+        return json({
+          error: 'ข้อมูลถูกบันทึกจากอุปกรณ์อื่นก่อนแล้ว ระบบจึงยังไม่บันทึกข้อมูลชุดเก่านี้ เพื่อป้องกันข้อมูลใหม่สูญหาย กรุณาโหลดข้อมูลล่าสุดก่อนแก้ไขต่อ',
+          conflict: true,
+        }, 409);
+      }
+
+      if (!auditInline) {
+        for (let offset = 0; offset < auditStatements.length; offset += 80) await env.DB.batch(auditStatements.slice(offset, offset + 80));
       }
       return json({ ok: true, savedYears: years.length, directoryRevision: nextRevision });
     }
