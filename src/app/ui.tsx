@@ -122,6 +122,52 @@ export function Dialog({
   );
 }
 
+const AVATAR_TONES = [
+  'bg-indigo-500/15 text-indigo-600',
+  'bg-emerald-500/15 text-emerald-600',
+  'bg-amber-500/15 text-amber-600',
+  'bg-rose-500/15 text-rose-600',
+  'bg-sky-500/15 text-sky-600',
+  'bg-violet-500/15 text-violet-600',
+];
+
+/** Round initials badge; the colour is stable per name so rows are easy to scan. */
+export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+  const label = name.trim().replace(/^(บริษัท|บจก\.?|หจก\.?|บมจ\.?)\s*/, '').charAt(0) || '•';
+  const hash = Array.from(name).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return (
+    <span
+      aria-hidden
+      className={`inline-grid shrink-0 place-items-center rounded-lg text-sm font-semibold ${AVATAR_TONES[hash % AVATAR_TONES.length]}`}
+      style={{ width: size, height: size }}
+    >
+      {label}
+    </span>
+  );
+}
+
+/** Brand mark used in the sidebar and login. */
+export function BrandMark({ size = 28 }: { size?: number }) {
+  return (
+    <span className="inline-grid place-items-center rounded-lg bg-accent font-semibold text-accent-ink" style={{ width: size, height: size, fontSize: size * 0.46 }}>
+      M
+    </span>
+  );
+}
+
+export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
+      <div className="mb-2 grid size-12 place-items-center rounded-2xl bg-surface-muted text-ink-muted">
+        <span className="text-xl">＋</span>
+      </div>
+      <p className="font-medium">{title}</p>
+      {hint && <p className="max-w-xs text-sm text-ink-muted">{hint}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}
+
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 text-sm text-ink-muted">

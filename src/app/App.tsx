@@ -15,7 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api, ApiError } from './api';
-import { Badge, Button, Dialog, Field, Input, Spinner } from './ui';
+import { Badge, BrandMark, Button, Dialog, Field, Input, Spinner } from './ui';
 import { fiscalYearLabel } from './format';
 import type { BusinessRecord, DirectoryData, SessionUser } from './types';
 import { Login } from './Login';
@@ -282,7 +282,10 @@ export default function App() {
     <div className="flex h-full">
       <aside className={`flex shrink-0 flex-col bg-canvas transition-all ${sidebarOpen ? 'w-60' : 'w-16'}`}>
         <div className="flex h-14 items-center justify-between px-4">
-          {sidebarOpen && <span className="truncate text-sm font-semibold">ทะเบียนกิจการ</span>}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <BrandMark />
+            {sidebarOpen && <span className="truncate text-sm font-semibold">ทะเบียนกิจการ</span>}
+          </div>
           <Button variant="ghost" className="p-1.5" onClick={() => setSidebarOpen((v) => !v)} aria-label="สลับแถบเมนู">
             {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
           </Button>
@@ -398,7 +401,9 @@ export default function App() {
             </div>
           )}
           {!data && !loadError && <Spinner label="กำลังโหลดข้อมูล…" />}
-          {data && route === 'dashboard' && <Dashboard records={records} year={year} onNavigate={setRoute} />}
+          {data && route === 'dashboard' && (
+            <Dashboard records={records} year={year} displayName={user.displayName || user.username} onNavigate={setRoute} />
+          )}
           {data && route === 'businesses' && (
             <Businesses records={records} year={year} search={search} onSearchChange={setSearch} onChange={setRecords} />
           )}

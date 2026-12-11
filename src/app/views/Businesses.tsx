@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, Dialog, Field, Input, PageHeader, Select, Textarea } from '../ui';
+import { Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../ui';
 import { formatDate, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
@@ -171,7 +171,12 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
                   />
                 </td>
                 <td className="px-4 py-3 text-ink-muted">{r.sequenceNo}</td>
-                <td className="px-4 py-3 font-medium">{r.companyName || '—'}</td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={r.companyName || '?'} size={28} />
+                    <span className="font-medium">{r.companyName || '—'}</span>
+                  </div>
+                </td>
                 <td className="px-4 py-3 font-mono text-xs text-ink-muted">{r.taxId || '—'}</td>
                 <td className="px-4 py-3">{TYPE_LABEL[r.type]}</td>
                 <td className="px-4 py-3">
@@ -182,8 +187,11 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
             ))}
             {visible.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-ink-muted">
-                  ไม่พบรายการ
+                <td colSpan={7}>
+                  <EmptyState
+                    title={search || filter !== 'all' || typeFilter !== 'all' ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : 'ยังไม่มีกิจการในรอบนี้'}
+                    hint={search || filter !== 'all' || typeFilter !== 'all' ? 'ลองล้างตัวกรองหรือค้นหาด้วยคำอื่น' : 'กดเพิ่มกิจการ หรือนำเข้าจากไฟล์ Excel'}
+                  />
                 </td>
               </tr>
             )}

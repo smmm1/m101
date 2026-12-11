@@ -1,90 +1,166 @@
-import { ArrowRight } from 'lucide-react';
-import { Badge, Card, PageHeader } from '../ui';
+import type { ReactNode } from 'react';
+import { ArrowRight, Building2, CheckCircle2, Clock, ShieldAlert } from 'lucide-react';
+import { Avatar, Badge, Card, EmptyState } from '../ui';
 import { formatDate } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
 type Route = 'dashboard' | 'businesses' | 'tasks' | 'settings';
 
-export function Dashboard({ records, year, onNavigate }: { records: BusinessRecord[]; year: string; onNavigate: (r: Route) => void }) {
+const STATUS_COLOR: Record<BusinessStatus, string> = {
+  pending: 'bg-amber-400',
+  in_progress: 'bg-indigo-500',
+  completed: 'bg-emerald-500',
+};
+
+export function Dashboard({
+  records,
+  year,
+  displayName,
+  onNavigate,
+}: {
+  records: BusinessRecord[];
+  year: string;
+  displayName: string;
+  onNavigate: (r: Route) => void;
+}) {
   const total = records.length;
-  const byStatus = (Object.keys(STATUS_LABEL) as BusinessStatus[]).map((s) => ({
-    id: s,
-    label: STATUS_LABEL[s],
-    count: records.filter((r) => r.status === s).length,
-  }));
+  const count = (s: BusinessStatus) => records.filter((r) => r.status === s).length;
+  const byStatus = (Object.keys(STATUS_LABEL) as BusinessStatus[]).map((s) => ({ id: s, label: STATUS_LABEL[s], count: count(s) }));
   const byType = (Object.keys(TYPE_LABEL) as BusinessType[]).map((t) => ({
     id: t,
     label: TYPE_LABEL[t],
     count: records.filter((r) => r.type === t).length,
   }));
-  const completed = byStatus.find((s) => s.id === 'completed')?.count ?? 0;
+  const completed = count('completed');
   const percent = total ? Math.round((completed / total) * 100) : 0;
-  const missingSecrets = records.filter((r) => !r.password || !r.eFilingCode).length;
+  const incomplete = records.filter((r) => !r.password || !r.eFilingCode).length;
   const recent = [...records].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6);
 
   return (
-    <>
-      <PageHeader title="ภาพรวม" description={`พ.ศ. ${Number(year) + 2500}`} />
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm text-ink-muted">พ.ศ. {Number(year) + 2500}</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">สวัสดี, {displayName}</h1>
+        </div>
+        <button onClick={() => onNavigate('businesses')} className="flex items-center gap-1 text-sm font-medium text-accent hover:opacity-80">
+          ไปที่ทะเบียนกิจการ <ArrowRight size={15} />
+        </button>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="กิจการทั้งหมด" value={total} />
-        <Stat label="เสร็จสิ้นแล้ว" value={`${percent}%`} hint={`${completed} จาก ${total} รายการ`} />
-        <Stat label="รอดำเนินการ" value={byStatus[0].count} />
-        <Stat label="ข้อมูลไม่ครบ" value={missingSecrets} hint="ขาดรหัสผ่านหรือ e-Filing" />
+        <Kpi icon={<Building2 size={18} />} tone="indigo" label="กิจการทั้งหมด" value={total} />
+        <Kpi icon={<CheckCircle2 size={18} />} tone="emerald" label="เสร็จสิ้นแล้ว" value={`${percent}%`} hint={`${completed} จาก ${total} รายการ`} />
+        <Kpi icon={<Clock size={18} />} tone="amber" label="รอดำเนินการ" value={count('pending')} />
+        <Kpi icon={<ShieldAlert size={18} />} tone="rose" label="ข้อมูลไม่ครบ" value={incomplete} hint="ขาดรหัสผ่านหรือ e-Filing" />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card className="p-5 lg:col-span-1">
-          <h2 className="mb-4 text-sm font-semibold">สถานะ</h2>
-          <div className="flex flex-col gap-4">
+      <div className="grid gap-4 lg:grid-cols-5">
+        <Card className="p-6 lg:col-span-2">
+          <h2 className="text-sm font-semibold">ความคืบหน้า</h2>
+          <div className="mt-5 flex justify-center">
+            <Ring percent={percent} />
+          </div>
+          <div className="mt-6 flex h-2.5 overflow-hidden rounded-full bg-surface-muted">
+            {byStatus.map((s) =>
+              s.count ? <span key={s.id} className={STATUS_COLOR[s.id]} style={{ width: `${(s.count / total) * 100}%` }} /> : null,
+            )}
+          </div>
+          <ul className="mt-4 flex flex-col gap-2.5 text-sm">
             {byStatus.map((s) => (
-              <Bar key={s.id} label={s.label} count={s.count} total={total} />
-            ))}
-          </div>
-          <h2 className="mt-6 mb-4 text-sm font-semibold">ประเภท</h2>
-          <div className="flex flex-col gap-4">
-            {byType.map((t) => (
-              <Bar key={t.id} label={t.label} count={t.count} total={total} />
-            ))}
-          </div>
-        </Card>
-
-        <Card className="p-5 lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">แก้ไขล่าสุด</h2>
-            <button onClick={() => onNavigate('businesses')} className="flex items-center gap-1 text-sm text-accent hover:underline">
-              ดูทั้งหมด <ArrowRight size={14} />
-            </button>
-          </div>
-          <ul className="divide-y divide-line">
-            {recent.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-4 py-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{r.companyName || '—'}</p>
-                  <p className="text-xs text-ink-muted">
-                    {TYPE_LABEL[r.type]} · {formatDate(r.updatedAt)}
-                  </p>
-                </div>
-                <Badge tone={r.status === 'completed' ? 'success' : r.status === 'in_progress' ? 'accent' : 'warn'}>
-                  {STATUS_LABEL[r.status]}
-                </Badge>
+              <li key={s.id} className="flex items-center justify-between">
+                <span className="flex items-center gap-2">
+                  <span className={`size-2 rounded-full ${STATUS_COLOR[s.id]}`} />
+                  {s.label}
+                </span>
+                <span className="font-medium">{s.count}</span>
               </li>
             ))}
-            {recent.length === 0 && <li className="py-8 text-center text-sm text-ink-muted">ยังไม่มีกิจการในรอบปีนี้</li>}
           </ul>
+          <div className="mt-6 border-t border-line pt-5">
+            <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-muted">ประเภท</h3>
+            <div className="flex flex-col gap-3">
+              {byType.map((t) => (
+                <Bar key={t.id} label={t.label} count={t.count} total={total} />
+              ))}
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6 lg:col-span-3">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">แก้ไขล่าสุด</h2>
+            <span className="text-xs text-ink-muted">{recent.length} รายการล่าสุด</span>
+          </div>
+          {recent.length === 0 ? (
+            <EmptyState title="ยังไม่มีกิจการในรอบนี้" hint="เพิ่มกิจการแรกจากหน้าทะเบียน หรือนำเข้าจากไฟล์ Excel" />
+          ) : (
+            <ul className="divide-y divide-line">
+              {recent.map((r) => (
+                <li key={r.id} className="flex items-center gap-3 py-3">
+                  <Avatar name={r.companyName || '?'} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{r.companyName || '—'}</p>
+                    <p className="text-xs text-ink-muted">
+                      {TYPE_LABEL[r.type]} · แก้ไข {formatDate(r.updatedAt)}
+                    </p>
+                  </div>
+                  <Badge tone={r.status === 'completed' ? 'success' : r.status === 'in_progress' ? 'accent' : 'warn'}>
+                    {STATUS_LABEL[r.status]}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </div>
-    </>
+    </div>
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+function Kpi({ icon, tone, label, value, hint }: { icon: ReactNode; tone: 'indigo' | 'emerald' | 'amber' | 'rose'; label: string; value: string | number; hint?: string }) {
+  const toneClass = {
+    indigo: 'bg-indigo-500/10 text-indigo-600',
+    emerald: 'bg-emerald-500/10 text-emerald-600',
+    amber: 'bg-amber-500/10 text-amber-600',
+    rose: 'bg-rose-500/10 text-rose-600',
+  }[tone];
   return (
     <Card className="p-5">
-      <p className="text-sm text-ink-muted">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tracking-tight">{value}</p>
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-ink-muted">{label}</p>
+        <span className={`grid size-8 place-items-center rounded-lg ${toneClass}`}>{icon}</span>
+      </div>
+      <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
       {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
     </Card>
+  );
+}
+
+function Ring({ percent }: { percent: number }) {
+  const r = 58;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative grid size-40 place-items-center">
+      <svg viewBox="0 0 140 140" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="70" cy="70" r={r} fill="none" strokeWidth="12" className="stroke-surface-muted" />
+        <circle
+          cx="70"
+          cy="70"
+          r={r}
+          fill="none"
+          strokeWidth="12"
+          strokeLinecap="round"
+          className="stroke-accent transition-all"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - percent / 100)}
+        />
+      </svg>
+      <div className="text-center">
+        <p className="text-3xl font-semibold tracking-tight">{percent}%</p>
+        <p className="text-xs text-ink-muted">เสร็จสิ้น</p>
+      </div>
+    </div>
   );
 }
 
@@ -96,7 +172,7 @@ function Bar({ label, count, total }: { label: string; count: number; total: num
         <span>{label}</span>
         <span className="text-ink-muted">{count}</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
         <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${width}%` }} />
       </div>
     </div>
