@@ -1,4 +1,4 @@
-type Env = { DB: any; PREVIEW_DB?: any; M101_BOOTSTRAP_KEY?: string };
+type Env = { DB: any; PREVIEW_DB?: any; M101_BOOTSTRAP_KEY?: string; M101_DATA_KEY?: string };
 type UserRow = { id: string; email: string; username: string; display_name: string; role: 'admin' | 'member'; account_status: 'active' | 'suspended'; local_password_set: number; password_hash: string; password_salt: string; created_at: string; pin_hash?: string | null; pin_salt?: string | null };
 
 const COOKIE_NAME = 'm101_session';
@@ -27,6 +27,53 @@ function toBase64Url(bytes: Uint8Array) {
   let binary = '';
   bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+// Field-level encryption for credential fields stored inside the records JSON.
+// Requires the M101_DATA_KEY secret (base64 of 32 random bytes). Without it,
+// values are stored as before so the app keeps working until the key is set.
+const SECRET_FIELDS = ['password', 'eFilingCode', 'ssoCode'] as const;
+const ENC_PREFIX = 'enc:v1:';
+
+async function getDataKey(env: Env): Promise<CryptoKey | null> {
+  if (!env.M101_DATA_KEY) return null;
+  const raw = Uint8Array.from(atob(env.M101_DATA_KEY.trim()), (char) => char.charCodeAt(0));
+  if (raw.length !== 32) return null;
+  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+
+async function encryptSecret(key: CryptoKey, value: string) {
+  if (!value || value.startsWith(ENC_PREFIX)) return value;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(value)));
+  const packed = new Uint8Array(iv.length + cipher.length);
+  packed.set(iv, 0);
+  packed.set(cipher, iv.length);
+  return ENC_PREFIX + toBase64Url(packed);
+}
+
+async function decryptSecret(key: CryptoKey | null, value: string) {
+  if (!value || !value.startsWith(ENC_PREFIX) || !key) return value;
+  try {
+    const packed = fromBase64Url(value.slice(ENC_PREFIX.length));
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: packed.slice(0, 12) }, key, packed.slice(12));
+    return new TextDecoder().decode(plain);
+  } catch {
+    // Leave undecryptable values untouched rather than dropping them.
+    return value;
+  }
+}
+
+async function transformSecrets(records: Array<Record<string, unknown>>, transform: (value: string) => Promise<string>) {
+  const out: Array<Record<string, unknown>> = [];
+  for (const record of records) {
+    const copy: Record<string, unknown> = { ...record };
+    for (const field of SECRET_FIELDS) {
+      if (typeof copy[field] === 'string') copy[field] = await transform(copy[field] as string);
+    }
+    out.push(copy);
+  }
+  return out;
 }
 
 function fromBase64Url(value: string) {
@@ -687,11 +734,12 @@ export async function onRequest(context: { request: Request; env: Env }) {
       if (!workspaceState) return json({ error: 'ไม่พบ Workspace ที่ใช้งานอยู่' }, 404);
       const directoryRevision = Number((workspaceState as { directory_revision?: number }).directory_revision || 1);
       const recordsByYear: Record<string, unknown[]> = {};
+      const dataKey = await getDataKey(env);
       for (const row of result.results || []) {
         const parsed = JSON.parse(String(row.records || '[]')) as Array<Record<string, unknown>>;
         // Credentials are visible only to the workspace Owner. Other members get blank secret fields.
         recordsByYear[String(row.fiscal_year)] = workspaceAccess.membershipType === 'owner'
-          ? parsed
+          ? await transformSecrets(parsed, (value) => decryptSecret(dataKey, value))
           : parsed.map((record) => ({ ...record, password: '', eFilingCode: '', ssoCode: '' }));
       }
       const availableYears = Object.keys(recordsByYear);
@@ -736,6 +784,14 @@ export async function onRequest(context: { request: Request; env: Env }) {
       }
       for (const year of years) if ((recordsToWrite[year] || []).length > 10000) return json({ error: `ข้อมูลปี ${year} มีรายการมากเกินไป` }, 413);
 
+      // Encrypt credential fields before they reach D1 (plaintext if no key is configured).
+      const dataKey = await getDataKey(env);
+      const storedByYear: Record<string, string> = {};
+      for (const year of years) {
+        const rows = dataKey ? await transformSecrets(recordsToWrite[year] as Array<Record<string, unknown>>, (value) => encryptSecret(dataKey, value)) : recordsToWrite[year];
+        storedByYear[year] = JSON.stringify(rows || []);
+      }
+
       // The first statement claims the exact snapshot revision using a unique
       // write token. Revision alone is insufficient: a stale competing batch could
       // observe the winner's incremented revision and otherwise pass its own gate.
@@ -747,13 +803,13 @@ export async function onRequest(context: { request: Request; env: Env }) {
           .bind(writeToken, now, workspaceAccess.workspaceId, expectedRevision),
         ...years.map((year: string) => env.DB.prepare(
           'INSERT INTO workspace_directory_year_data (workspace_id, fiscal_year, records, revision, updated_by, updated_at) SELECT ?, ?, ?, 1, ?, ? WHERE EXISTS (SELECT 1 FROM workspaces WHERE id = ? AND directory_revision = ? AND directory_write_token = ?) ON CONFLICT(workspace_id, fiscal_year) DO UPDATE SET records = excluded.records, revision = workspace_directory_year_data.revision + 1, updated_by = excluded.updated_by, updated_at = excluded.updated_at'
-        ).bind(workspaceAccess.workspaceId, year, JSON.stringify(recordsToWrite[year] || []), user.id, now, workspaceAccess.workspaceId, nextRevision, writeToken)),
+        ).bind(workspaceAccess.workspaceId, year, storedByYear[year], user.id, now, workspaceAccess.workspaceId, nextRevision, writeToken)),
       ];
 
       const existing = await env.DB.prepare('SELECT fiscal_year, records FROM workspace_directory_year_data WHERE workspace_id = ?')
         .bind(workspaceAccess.workspaceId).all();
       const previousByYear = new Map<string, Array<Record<string, unknown>>>();
-      for (const row of existing.results || []) previousByYear.set(String((row as { fiscal_year: string }).fiscal_year), JSON.parse(String((row as { records?: string }).records || '[]')));
+      for (const row of existing.results || []) previousByYear.set(String((row as { fiscal_year: string }).fiscal_year), await transformSecrets(JSON.parse(String((row as { records?: string }).records || '[]')), (value) => decryptSecret(dataKey, value)));
       const existingYears = Array.from(previousByYear.keys());
       for (const removed of existingYears.filter((year: string) => !years.includes(year))) {
         statements.push(env.DB.prepare(

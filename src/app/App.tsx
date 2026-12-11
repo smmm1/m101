@@ -238,6 +238,28 @@ export default function App() {
     history.current = [];
   };
 
+  // Sign out after 30 minutes without interaction. Unsaved edits postpone the sign-out.
+  useEffect(() => {
+    if (!user) return;
+    const IDLE_MS = 30 * 60 * 1000;
+    let timer = 0;
+    const arm = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (dirty.current) arm();
+        else logout();
+      }, IDLE_MS);
+    };
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((event) => window.addEventListener(event, arm, { passive: true }));
+    arm();
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((event) => window.removeEventListener(event, arm));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
   if (checking) {
     return (
       <div className="grid h-full place-items-center">
