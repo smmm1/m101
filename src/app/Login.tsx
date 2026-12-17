@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api } from './api';
-import { BrandMark, Button, Field, Input } from './ui';
+import { Button, Input } from './ui';
 import type { SessionUser } from './types';
 
 export function Login({ onSuccess }: { onSuccess: (user: SessionUser) => Promise<void> | void }) {
@@ -24,27 +24,41 @@ export function Login({ onSuccess }: { onSuccess: (user: SessionUser) => Promise
   };
 
   return (
-    <div className="grid h-full place-items-center p-4">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-line bg-surface p-7 shadow-sm">
-        <div className="mb-6 flex flex-col items-start gap-4">
-          <BrandMark size={40} />
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">เข้าสู่ระบบ</h1>
-            <p className="mt-1 text-sm text-ink-muted">ระบบจัดการทะเบียนกิจการ</p>
-          </div>
+    <div className="grid h-full place-items-center bg-white p-6 text-[#0b1f26]">
+      <form onSubmit={submit} className="flex w-full max-w-[300px] flex-col gap-3">
+        <div className="mb-6 flex flex-col items-center gap-[18px]">
+          <span className="grid size-11 place-items-center rounded-xl bg-[#0b1f26] text-lg font-semibold text-white">M</span>
+          <h1 className="text-lg font-medium tracking-tight">เข้าสู่ระบบ</h1>
         </div>
-        <div className="flex flex-col gap-4">
-          <Field label="ชื่อผู้ใช้">
-            <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
-          </Field>
-          <Field label="รหัสผ่าน">
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-          </Field>
-          {error && <p className="text-sm text-danger" role="alert">{error}</p>}
-          <Button type="submit" variant="primary" disabled={busy} className="mt-1 w-full py-2.5">
-            {busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
-          </Button>
-        </div>
+        <Input
+          aria-label="ชื่อผู้ใช้"
+          placeholder="ชื่อผู้ใช้"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          autoComplete="username"
+          autoFocus
+          required
+          className="h-11 rounded-[10px] border-[#e2e5ea] bg-white px-3.5 text-sm text-[#0b1f26] placeholder:text-[#9aa3ae] focus:!border-[#0b1f26] focus:!shadow-none focus:!ring-0 focus:!outline-none"
+        />
+        <Input
+          type="password"
+          aria-label="รหัสผ่าน"
+          placeholder="รหัสผ่าน"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          required
+          className="h-11 rounded-[10px] border-[#e2e5ea] bg-white px-3.5 text-sm text-[#0b1f26] placeholder:text-[#9aa3ae] focus:!border-[#0b1f26] focus:!shadow-none focus:!ring-0 focus:!outline-none"
+        />
+        {error && <p className="text-sm text-[#0b1f26]" role="alert">{error}</p>}
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={busy}
+          className="mt-1 h-11 w-full rounded-[10px] !bg-none !bg-[#0b1f26] text-sm font-medium !text-white shadow-none hover:!bg-black hover:shadow-none hover:translate-y-0"
+        >
+          {busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
+        </Button>
       </form>
     </div>
   );
