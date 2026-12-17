@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: 'grad-primary text-white shadow-md shadow-indigo-500/25 hover:shadow-lg hover:shadow-indigo-500/35 hover:-translate-y-px active:translate-y-0',
+  primary: 'bg-ink text-white shadow-none hover:bg-black active:scale-[0.99]',
   secondary: 'border border-line bg-surface text-ink hover:bg-surface-muted',
   ghost: 'text-ink-muted hover:bg-surface-muted hover:text-ink',
   danger: 'bg-danger text-white hover:opacity-90',
@@ -127,12 +127,12 @@ export function Dialog({
 }
 
 const AVATAR_TONES = [
-  'bg-indigo-500/15 text-indigo-600',
-  'bg-emerald-500/15 text-emerald-600',
-  'bg-amber-500/15 text-amber-600',
-  'bg-rose-500/15 text-rose-600',
-  'bg-sky-500/15 text-sky-600',
-  'bg-violet-500/15 text-violet-600',
+  'bg-surface-muted text-ink',
+  'bg-surface-muted text-ink',
+  'bg-surface-muted text-ink',
+  'bg-surface-muted text-ink',
+  'bg-surface-muted text-ink',
+  'bg-surface-muted text-ink',
 ];
 
 /** Round initials badge; the colour is stable per name so rows are easy to scan. */

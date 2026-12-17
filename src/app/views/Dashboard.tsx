@@ -24,9 +24,9 @@ function useCountUp(target: number, duration = 700) {
 type Route = 'dashboard' | 'businesses' | 'tasks' | 'settings';
 
 const STATUS_COLOR: Record<BusinessStatus, string> = {
-  pending: 'bg-amber-400',
-  in_progress: 'bg-indigo-500',
-  completed: 'bg-emerald-500',
+  pending: 'bg-ink-muted',
+  in_progress: 'bg-ink',
+  completed: 'bg-ink/30',
 };
 
 export function Dashboard({
@@ -142,16 +142,16 @@ function CountValue({ target }: { target: number }) {
 
 function Kpi({ icon, tone, label, value, hint }: { icon: ReactNode; tone: 'indigo' | 'emerald' | 'amber' | 'rose'; label: string; value: string | number; hint?: string }) {
   const toneClass = {
-    indigo: 'from-indigo-500 to-violet-500 shadow-indigo-500/30',
-    emerald: 'from-emerald-400 to-teal-500 shadow-emerald-500/30',
-    amber: 'from-amber-400 to-orange-500 shadow-amber-500/30',
-    rose: 'from-rose-400 to-pink-500 shadow-rose-500/30',
+    indigo: 'bg-ink shadow-none',
+    emerald: 'bg-ink shadow-none',
+    amber: 'bg-ink shadow-none',
+    rose: 'bg-ink shadow-none',
   }[tone];
   return (
     <Card className="card-lift sheen p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm text-ink-muted">{label}</p>
-        <span className={`grid size-9 place-items-center rounded-xl bg-gradient-to-br text-white shadow-lg ${toneClass}`}>{icon}</span>
+        <span className={`grid size-9 place-items-center rounded-xl text-white ${toneClass}`}>{icon}</span>
       </div>
       <p className="tabular mt-3 text-3xl font-semibold tracking-tight">{typeof value === 'number' ? <CountValue target={value} /> : value}</p>
       {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}

@@ -346,9 +346,9 @@ function Item({ label, value, icon, mono, wide }: { label: string; value: string
 }
 
 const STATUS_BAR: Record<BusinessStatus, string> = {
-  pending: 'bg-amber-400',
-  in_progress: 'bg-indigo-500',
-  completed: 'bg-emerald-500',
+  pending: 'bg-ink-muted',
+  in_progress: 'bg-ink',
+  completed: 'bg-ink/30',
 };
 
 function RecordForm({

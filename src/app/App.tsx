@@ -323,7 +323,7 @@ export default function App() {
                 title={label}
                 className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-200 ${
                   active
-                    ? 'grad-primary font-medium text-white shadow-lg shadow-indigo-500/30'
+                    ? 'bg-ink font-medium text-white'
                     : 'text-ink-muted hover:bg-surface/80 hover:text-ink'
                 }`}
               >
@@ -343,9 +343,9 @@ export default function App() {
           <button
             onClick={logout}
             title="ออกจากระบบ"
-            className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-sm text-ink-muted transition hover:bg-rose-500/10 hover:text-rose-600"
+            className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-sm text-ink-muted transition hover:bg-surface-muted hover:text-ink"
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-indigo-400 to-fuchsia-500 text-xs font-semibold text-white">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">
               {(user.displayName || user.username).charAt(0).toUpperCase()}
             </span>
             {sidebarOpen && (

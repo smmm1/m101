@@ -4,10 +4,10 @@ import type { BusinessRecord, BusinessStatus } from '../types';
 type Filter = 'all' | BusinessStatus;
 
 const CARDS: { id: Filter; label: string; icon: typeof Layers; tone: string; bar: string }[] = [
-  { id: 'all', label: 'ทั้งหมด', icon: Layers, tone: 'text-indigo-600 bg-indigo-500/10', bar: 'bg-indigo-500' },
-  { id: 'pending', label: 'รอดำเนินการ', icon: Clock, tone: 'text-amber-600 bg-amber-400/15', bar: 'bg-amber-400' },
-  { id: 'in_progress', label: 'กำลังดำเนินการ', icon: Loader2, tone: 'text-sky-600 bg-sky-500/10', bar: 'bg-sky-500' },
-  { id: 'completed', label: 'เสร็จสิ้น', icon: CheckCircle2, tone: 'text-emerald-600 bg-emerald-500/10', bar: 'bg-emerald-500' },
+  { id: 'all', label: 'ทั้งหมด', icon: Layers, tone: 'text-ink bg-surface-muted', bar: 'bg-ink' },
+  { id: 'pending', label: 'รอดำเนินการ', icon: Clock, tone: 'text-ink bg-surface-muted', bar: 'bg-ink-muted' },
+  { id: 'in_progress', label: 'กำลังดำเนินการ', icon: Loader2, tone: 'text-ink bg-surface-muted', bar: 'bg-ink/60' },
+  { id: 'completed', label: 'เสร็จสิ้น', icon: CheckCircle2, tone: 'text-ink bg-surface-muted', bar: 'bg-ink/30' },
 ];
 
 /** Compact overview of the register. Each card doubles as a shortcut that filters the list below. */

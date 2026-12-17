@@ -3,15 +3,15 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --canvas: #f6f6f7;
+  --canvas: #fafafa;
   --surface: #ffffff;
-  --surface-muted: #f3f3f5;
-  --line: #e9e9ec;
-  --ink: #111113;
-  --ink-muted: #6e6e78;
-  --accent: #3f3fd1;
+  --surface-muted: #f4f5f6;
+  --line: #e5e7eb;
+  --ink: #0b1f26;
+  --ink-muted: #6b7480;
+  --accent: #0b1f26;
   --accent-ink: #ffffff;
-  --accent-soft: #eeeefc;
+  --accent-soft: #f1f3f4;
   --danger: #dc2626;
   --success: #15803d;
   --warn: #b45309;
@@ -51,11 +51,6 @@
 /* ---- Visual effects ---- */
 .mesh-bg {
   background-color: var(--canvas);
-  background-image:
-    radial-gradient(60rem 40rem at -10% -10%, color-mix(in oklab, #6366f1 18%, transparent), transparent 60%),
-    radial-gradient(50rem 36rem at 110% 0%, color-mix(in oklab, #22d3ee 14%, transparent), transparent 60%),
-    radial-gradient(40rem 30rem at 50% 120%, color-mix(in oklab, #f472b6 12%, transparent), transparent 60%);
-  background-attachment: fixed;
 }
 
 .glass {
@@ -65,14 +60,12 @@
 }
 
 .grad-primary {
-  background-image: linear-gradient(135deg, #6366f1, #8b5cf6 55%, #a855f7);
+  background-image: none;
+  background-color: var(--accent);
 }
 
 .grad-text {
-  background-image: linear-gradient(120deg, #4f46e5, #9333ea 60%, #db2777);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ink);
 }
 
 .card-lift {
@@ -80,8 +73,8 @@
 }
 .card-lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 30px -12px rgb(79 70 229 / 0.25);
-  border-color: color-mix(in oklab, #6366f1 35%, var(--line));
+  box-shadow: 0 1px 2px rgb(11 31 38 / 0.06);
+  border-color: color-mix(in oklab, var(--ink) 18%, var(--line));
 }
 
 @keyframes fade-up {
@@ -178,9 +171,7 @@ body {
   50% { background-position: 4% 3%, 96% 4%, 53% 96%; }
   100% { background-position: 0% 0%, 100% 0%, 50% 100%; }
 }
-.mesh-bg {
-  animation: mesh-drift 24s ease-in-out infinite;
-}
+.mesh-bg { animation: none; }
 
 @keyframes pop-in {
   from { opacity: 0; transform: scale(0.85); }
