@@ -1,11 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, Building2, CheckCircle2, Clock, ShieldAlert } from 'lucide-react';
-import { Avatar, Badge, Card, EmptyState } from '../ui';
+import { useEffect, useState } from 'react';
 import { formatDate } from '../format';
+import { EmptyState } from '../ui';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
-// Counts from 0 to the target once on mount, so KPI numbers feel alive.
-function useCountUp(target: number, duration = 700) {
+type Route = 'dashboard' | 'businesses' | 'tasks' | 'settings';
+
+const STATUS_BAR: Record<BusinessStatus, string> = {
+  pending: 'bg-ink-muted/40',
+  in_progress: 'bg-ink/70',
+  completed: 'bg-ink',
+};
+
+// Eases from 0 to the target once on mount.
+function useCountUp(target: number, duration = 800) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
     let frame = 0;
@@ -21,13 +28,10 @@ function useCountUp(target: number, duration = 700) {
   return shown;
 }
 
-type Route = 'dashboard' | 'businesses' | 'tasks' | 'settings';
-
-const STATUS_COLOR: Record<BusinessStatus, string> = {
-  pending: 'bg-ink-muted',
-  in_progress: 'bg-ink',
-  completed: 'bg-ink/30',
-};
+function Figure({ value }: { value: number }) {
+  const shown = useCountUp(value);
+  return <>{shown.toLocaleString('th-TH')}</>;
+}
 
 export function Dashboard({
   records,
@@ -42,166 +46,96 @@ export function Dashboard({
 }) {
   const total = records.length;
   const count = (s: BusinessStatus) => records.filter((r) => r.status === s).length;
-  const byStatus = (Object.keys(STATUS_LABEL) as BusinessStatus[]).map((s) => ({ id: s, label: STATUS_LABEL[s], count: count(s) }));
-  const byType = (Object.keys(TYPE_LABEL) as BusinessType[]).map((t) => ({
-    id: t,
-    label: TYPE_LABEL[t],
-    count: records.filter((r) => r.type === t).length,
-  }));
   const completed = count('completed');
   const percent = total ? Math.round((completed / total) * 100) : 0;
   const incomplete = records.filter((r) => !r.password || !r.eFilingCode).length;
-  const recent = [...records].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6);
+  const recent = [...records].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 8);
+  const statuses = (Object.keys(STATUS_LABEL) as BusinessStatus[]).map((s) => ({ id: s, label: STATUS_LABEL[s], count: count(s) }));
+  const types = (Object.keys(TYPE_LABEL) as BusinessType[]).map((t) => ({ id: t, label: TYPE_LABEL[t], count: records.filter((r) => r.type === t).length }));
 
   return (
-    <div className="stagger mx-auto flex max-w-6xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm text-ink-muted">พ.ศ. {Number(year) + 2500}</p>
-          <h1 className="grad-text mt-1 text-2xl font-semibold tracking-tight">สวัสดี, {displayName}</h1>
+    <div className="mx-auto flex max-w-5xl flex-col gap-14 pb-16">
+      <header className="flex flex-col gap-2">
+        <p className="text-xs uppercase tracking-[0.18em] text-ink-muted">พ.ศ. {Number(year) + 2500}</p>
+        <h1 className="text-3xl font-medium tracking-tight">สวัสดี, {displayName}</h1>
+      </header>
+
+      <section aria-label="ภาพรวม" className="flex flex-col gap-8">
+        <div className="flex flex-wrap items-end gap-x-12 gap-y-6">
+          <div>
+            <p className="text-sm text-ink-muted">กิจการทั้งหมด</p>
+            <p className="tabular mt-1 text-7xl font-light tracking-tight"><Figure value={total} /></p>
+          </div>
+          <div>
+            <p className="text-sm text-ink-muted">เสร็จสิ้น</p>
+            <p className="tabular mt-1 text-5xl font-light tracking-tight"><Figure value={percent} />%</p>
+          </div>
         </div>
-        <button onClick={() => onNavigate('businesses')} className="flex items-center gap-1 text-sm font-medium text-accent hover:opacity-80">
-          ไปที่ทะเบียนกิจการ <ArrowRight size={15} />
-        </button>
-      </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon={<Building2 size={18} />} tone="indigo" label="กิจการทั้งหมด" value={total} />
-        <Kpi icon={<CheckCircle2 size={18} />} tone="emerald" label="เสร็จสิ้นแล้ว" value={`${percent}%`} hint={`${completed} จาก ${total} รายการ`} />
-        <Kpi icon={<Clock size={18} />} tone="amber" label="รอดำเนินการ" value={count('pending')} />
-        <Kpi icon={<ShieldAlert size={18} />} tone="rose" label="ข้อมูลไม่ครบ" value={incomplete} hint="ขาดรหัสผ่านหรือ e-Filing" />
-      </div>
+        <div className="flex h-[3px] w-full overflow-hidden rounded-full bg-line" role="img" aria-label="สัดส่วนสถานะ">
+          {statuses.map((s) =>
+            s.count ? <span key={s.id} className={STATUS_BAR[s.id]} style={{ width: `${(s.count / total) * 100}%` }} /> : null,
+          )}
+        </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="p-6 lg:col-span-2">
-          <h2 className="text-sm font-semibold">ความคืบหน้า</h2>
-          <div className="mt-5 flex justify-center">
-            <Ring percent={percent} />
-          </div>
-          <div className="mt-6 flex h-2.5 overflow-hidden rounded-full bg-surface-muted">
-            {byStatus.map((s) =>
-              s.count ? <span key={s.id} className={STATUS_COLOR[s.id]} style={{ width: `${(s.count / total) * 100}%` }} /> : null,
-            )}
-          </div>
-          <ul className="mt-4 flex flex-col gap-2.5 text-sm">
-            {byStatus.map((s) => (
-              <li key={s.id} className="flex items-center justify-between">
-                <span className="flex items-center gap-2">
-                  <span className={`size-2 rounded-full ${STATUS_COLOR[s.id]}`} />
-                  {s.label}
-                </span>
-                <span className="font-medium">{s.count}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-6 border-t border-line pt-5">
-            <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-muted">ประเภท</h3>
-            <div className="flex flex-col gap-3">
-              {byType.map((t) => (
-                <Bar key={t.id} label={t.label} count={t.count} total={total} />
-              ))}
+        <dl className="grid grid-cols-2 gap-y-6 border-t border-line pt-6 sm:grid-cols-4">
+          {statuses.map((s) => (
+            <div key={s.id}>
+              <dt className="text-sm text-ink-muted">{s.label}</dt>
+              <dd className="tabular mt-1 text-2xl font-normal"><Figure value={s.count} /></dd>
             </div>
+          ))}
+          <div>
+            <dt className="text-sm text-ink-muted">ข้อมูลไม่ครบ</dt>
+            <dd className="tabular mt-1 text-2xl font-normal"><Figure value={incomplete} /></dd>
           </div>
-        </Card>
+        </dl>
+      </section>
 
-        <Card className="p-6 lg:col-span-3">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">แก้ไขล่าสุด</h2>
-            <span className="text-xs text-ink-muted">{recent.length} รายการล่าสุด</span>
+      <div className="grid gap-12 lg:grid-cols-5">
+        <section className="flex flex-col gap-4 lg:col-span-3" aria-labelledby="recent-title">
+          <div className="flex items-baseline justify-between border-b border-line pb-3">
+            <h2 id="recent-title" className="text-sm font-medium">กิจกรรมล่าสุด</h2>
+            <button onClick={() => onNavigate('businesses')} className="text-xs text-ink-muted hover:text-ink">ดูทั้งหมด</button>
           </div>
           {recent.length === 0 ? (
-            <EmptyState title="ยังไม่มีกิจการในรอบนี้" hint="เพิ่มกิจการแรกจากหน้าทะเบียน หรือนำเข้าจากไฟล์ Excel" />
+            <EmptyState title="ยังไม่มีกิจการในรอบนี้" hint="เพิ่มกิจการแรกจากหน้าทะเบียนกิจการ" />
           ) : (
-            <ul className="divide-y divide-line">
+            <ol className="flex flex-col">
               {recent.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 py-3">
-                  <Avatar name={r.companyName || '?'} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{r.companyName || '—'}</p>
-                    <p className="text-xs text-ink-muted">
-                      {TYPE_LABEL[r.type]} · แก้ไข {formatDate(r.updatedAt)}
-                    </p>
+                <li key={r.id} className="grid grid-cols-[1fr_auto] items-baseline gap-4 border-b border-line/60 py-3.5 last:border-0">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm">{r.companyName || '—'}</p>
+                    <p className="mt-0.5 text-xs text-ink-muted">{TYPE_LABEL[r.type]} · {formatDate(r.updatedAt)}</p>
                   </div>
-                  <Badge tone={r.status === 'completed' ? 'success' : r.status === 'in_progress' ? 'accent' : 'warn'}>
-                    {STATUS_LABEL[r.status]}
-                  </Badge>
+                  <span className="text-xs text-ink-muted">{STATUS_LABEL[r.status]}</span>
                 </li>
               ))}
-            </ul>
+            </ol>
           )}
-        </Card>
-      </div>
-    </div>
-  );
-}
+        </section>
 
-function CountValue({ target }: { target: number }) {
-  const shown = useCountUp(target);
-  return <>{shown.toLocaleString('th-TH')}</>;
-}
-
-function Kpi({ icon, tone, label, value, hint }: { icon: ReactNode; tone: 'indigo' | 'emerald' | 'amber' | 'rose'; label: string; value: string | number; hint?: string }) {
-  const toneClass = {
-    indigo: 'bg-ink shadow-none',
-    emerald: 'bg-ink shadow-none',
-    amber: 'bg-ink shadow-none',
-    rose: 'bg-ink shadow-none',
-  }[tone];
-  return (
-    <Card className="card-lift sheen p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-ink-muted">{label}</p>
-        <span className={`grid size-9 place-items-center rounded-xl text-white ${toneClass}`}>{icon}</span>
-      </div>
-      <p className="tabular mt-3 text-3xl font-semibold tracking-tight">{typeof value === 'number' ? <CountValue target={value} /> : value}</p>
-      {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
-    </Card>
-  );
-}
-
-function Ring({ percent }: { percent: number }) {
-  const r = 58;
-  const c = 2 * Math.PI * r;
-  // Start the arc empty, then animate to the real percentage after mount.
-  const [drawn, setDrawn] = useState(0);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setDrawn(percent));
-    return () => cancelAnimationFrame(id);
-  }, [percent]);
-  return (
-    <div className="relative grid size-40 place-items-center">
-      <svg viewBox="0 0 140 140" className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx="70" cy="70" r={r} fill="none" strokeWidth="12" className="stroke-surface-muted" />
-        <circle
-          cx="70"
-          cy="70"
-          r={r}
-          fill="none"
-          strokeWidth="12"
-          strokeLinecap="round"
-          className="stroke-accent transition-[stroke-dashoffset] duration-700 ease-out"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - drawn / 100)}
-        />
-      </svg>
-      <div className="text-center">
-        <p className="text-3xl font-semibold tracking-tight">{percent}%</p>
-        <p className="text-xs text-ink-muted">เสร็จสิ้น</p>
-      </div>
-    </div>
-  );
-}
-
-function Bar({ label, count, total }: { label: string; count: number; total: number }) {
-  const width = total ? (count / total) * 100 : 0;
-  return (
-    <div>
-      <div className="mb-1.5 flex justify-between text-sm">
-        <span>{label}</span>
-        <span className="text-ink-muted">{count}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
-        <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${width}%` }} />
+        <section className="flex flex-col gap-4 lg:col-span-2" aria-labelledby="type-title">
+          <div className="border-b border-line pb-3">
+            <h2 id="type-title" className="text-sm font-medium">ประเภทนิติบุคคล</h2>
+          </div>
+          <ul className="flex flex-col gap-5">
+            {types.map((t) => {
+              const width = total ? (t.count / total) * 100 : 0;
+              return (
+                <li key={t.id} className="flex flex-col gap-2">
+                  <div className="flex justify-between text-sm">
+                    <span>{t.label}</span>
+                    <span className="tabular text-ink-muted">{t.count}</span>
+                  </div>
+                  <div className="h-px w-full bg-line">
+                    <div className="h-px bg-ink transition-all duration-700" style={{ width: `${width}%` }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </div>
     </div>
   );
