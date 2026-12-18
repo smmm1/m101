@@ -107,7 +107,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
             </button>
           ))}
         </div>
-        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all' | BusinessType)} className="w-auto">
+        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all' | BusinessType)} className="!w-44">
           <option value="all">ทุกประเภท</option>
           {(Object.keys(TYPE_LABEL) as BusinessType[]).map((t) => (
             <option key={t} value={t}>
@@ -289,17 +289,10 @@ function DetailDialog({
       }
     >
       <div className="text-sm">
-        <div className="mb-5 overflow-hidden rounded-xl border border-line">
-          <div className={`h-1.5 ${STATUS_BAR[record.status]}`} />
-          <div className="flex flex-wrap items-center gap-2 p-4">
-            <span className="inline-flex items-center gap-2 text-ink-muted"><span className={`size-1.5 rounded-full ${STATUS_DOT[record.status]}`} />{STATUS_LABEL[record.status]}</span>
-            <Badge tone="neutral">{TYPE_LABEL[record.type]}</Badge>
-            {record.isVerifiedDbd ? (
-              <Badge tone="success">ยืนยัน DBD แล้ว</Badge>
-            ) : (
-              <Badge tone="warn">ยังไม่ยืนยัน DBD</Badge>
-            )}
-          </div>
+        <div className="mb-8 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 pr-2 text-ink-muted"><span className={`size-1.5 rounded-full ${STATUS_DOT[record.status]}`} />{STATUS_LABEL[record.status]}</span>
+          <Badge tone="neutral">{TYPE_LABEL[record.type]}</Badge>
+          {record.isVerifiedDbd ? <Badge tone="success">ยืนยัน DBD แล้ว</Badge> : <Badge tone="warn">ยังไม่ยืนยัน DBD</Badge>}
         </div>
 
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">ข้อมูลกิจการ</h3>
