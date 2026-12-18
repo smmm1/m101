@@ -49,11 +49,11 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 const badgeTone = {
-  neutral: 'bg-surface-muted text-ink-muted',
-  accent: 'bg-accent-soft text-accent',
-  success: 'bg-success/10 text-success',
-  warn: 'bg-warn/10 text-warn',
-  danger: 'bg-danger/10 text-danger',
+  neutral: 'border border-line text-ink-muted',
+  accent: 'border border-ink text-ink',
+  success: 'border border-success/30 text-success',
+  warn: 'border border-warn/30 text-warn',
+  danger: 'border border-danger/30 text-danger',
 } as const;
 
 export function Badge({ tone = 'neutral', children }: { tone?: keyof typeof badgeTone; children: ReactNode }) {
@@ -62,7 +62,7 @@ export function Badge({ tone = 'neutral', children }: { tone?: keyof typeof badg
 
 export function Card({ className = '', children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={`rounded-2xl border border-line/70 bg-surface/90 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)] backdrop-blur-sm ${className}`}>
+    <div className={`rounded-xl border border-line bg-surface ${className}`}>
       {children}
     </div>
   );
@@ -87,7 +87,6 @@ export function Dialog({
   onClose,
   children,
   footer,
-  width = 'max-w-xl',
 }: {
   open: boolean;
   title: string;
@@ -104,24 +103,25 @@ export function Dialog({
   }, [open, onClose]);
 
   if (!open) return null;
+  // Every dialog opens as a side panel: calmer than a centred modal and keeps the list in view.
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:py-16" onMouseDown={onClose}>
-      <div
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink/20 backdrop-blur-[2px]" onMouseDown={onClose}>
+      <aside
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onMouseDown={(event) => event.stopPropagation()}
-        className={`w-full ${width} rounded-xl border border-line bg-surface shadow-xl`}
+        className="panel-in flex h-full w-full max-w-md flex-col border-l border-line bg-surface"
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-base font-semibold">{title}</h2>
+        <div className="flex items-center justify-between px-6 py-5">
+          <h2 className="text-base font-medium tracking-tight">{title}</h2>
           <Button variant="ghost" className="p-1.5" onClick={onClose} aria-label="ปิด">
             <X size={18} />
           </Button>
         </div>
-        <div className="px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
-      </div>
+        <div className="flex-1 overflow-y-auto px-6 pb-6">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}
+      </aside>
     </div>
   );
 }

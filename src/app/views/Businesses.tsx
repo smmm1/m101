@@ -6,10 +6,10 @@ import { Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHead
 import { formatDate, isValidTaxId, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
-const STATUS_TONE: Record<BusinessStatus, 'warn' | 'accent' | 'success'> = {
-  pending: 'warn',
-  in_progress: 'accent',
-  completed: 'success',
+const STATUS_DOT: Record<BusinessStatus, string> = {
+  pending: 'bg-ink-muted/50',
+  in_progress: 'bg-ink',
+  completed: 'bg-ink/25',
 };
 
 interface Props {
@@ -96,18 +96,18 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
       <BusinessSummary records={records} active={filter} onSelect={setFilter} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-1 rounded-lg border border-line bg-surface p-1">
+        <div className="flex flex-wrap gap-5">
           {filters.map((f) => (
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={`rounded-md px-3 py-1.5 text-sm transition ${filter === f.id ? 'bg-accent-soft font-medium text-accent' : 'text-ink-muted hover:text-ink'}`}
+              className={`-mb-px border-b pb-1.5 text-sm transition ${filter === f.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}
             >
               {f.label}
             </button>
           ))}
         </div>
-        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all' | BusinessType)} className="w-auto">
+        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all' | BusinessType)} className="!w-44">
           <option value="all">ทุกประเภท</option>
           {(Object.keys(TYPE_LABEL) as BusinessType[]).map((t) => (
             <option key={t} value={t}>
@@ -115,7 +115,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
             </option>
           ))}
         </Select>
-        <Input value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="กรองในรายการ…" className="ml-auto w-full sm:w-64" />
+        <Input value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="ค้นหา" className="ml-auto w-full sm:w-64" />
       </div>
 
       {checked.size > 0 && (
@@ -143,19 +143,19 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
         </div>
       )}
 
-      <Card className="overflow-x-auto">
+      <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="border-b border-line text-left text-ink-muted">
+          <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
             <tr>
               <th className="w-10 px-4 py-3">
                 <input type="checkbox" aria-label="เลือกทั้งหมด" checked={allVisibleChecked} onChange={toggleAll} className="size-4 accent-[var(--accent)]" />
               </th>
-              <th className="px-4 py-3 font-medium">ลำดับ</th>
-              <th className="px-4 py-3 font-medium">ชื่อกิจการ</th>
-              <th className="px-4 py-3 font-medium">เลขผู้เสียภาษี</th>
-              <th className="px-4 py-3 font-medium">ประเภท</th>
-              <th className="px-4 py-3 font-medium">สถานะ</th>
-              <th className="px-4 py-3 font-medium">แก้ไขล่าสุด</th>
+              <th className="px-4 py-3 font-normal">ลำดับ</th>
+              <th className="px-4 py-3 font-normal">ชื่อกิจการ</th>
+              <th className="px-4 py-3 font-normal">เลขผู้เสียภาษี</th>
+              <th className="px-4 py-3 font-normal">ประเภท</th>
+              <th className="px-4 py-3 font-normal">สถานะ</th>
+              <th className="px-4 py-3 font-normal">แก้ไขล่าสุด</th>
             </tr>
           </thead>
           <tbody>
@@ -163,7 +163,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
               <tr
                 key={r.id}
                 onClick={() => setSelectedId(r.id)}
-                className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-muted"
+                className="cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70"
               >
                 <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   <input
@@ -176,15 +176,12 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
                 </td>
                 <td className="px-4 py-3 text-ink-muted">{r.sequenceNo}</td>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <Avatar name={r.companyName || '?'} size={28} />
-                    <span className="font-medium">{r.companyName || '—'}</span>
-                  </div>
+                  <span className="font-medium">{r.companyName || '—'}</span>
                 </td>
                 <td className="px-4 py-3 font-mono text-xs text-ink-muted">{r.taxId || '—'}</td>
                 <td className="px-4 py-3">{TYPE_LABEL[r.type]}</td>
                 <td className="px-4 py-3">
-                  <Badge tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Badge>
+                  <span className="inline-flex items-center gap-2 text-ink-muted"><span className={`size-1.5 rounded-full ${STATUS_DOT[r.status]}`} />{STATUS_LABEL[r.status]}</span>
                 </td>
                 <td className="px-4 py-3 text-ink-muted">{formatDate(r.updatedAt)}</td>
               </tr>
@@ -201,7 +198,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
             )}
           </tbody>
         </table>
-      </Card>
+      </div>
 
       <DetailDialog
         record={selected}
@@ -292,17 +289,10 @@ function DetailDialog({
       }
     >
       <div className="text-sm">
-        <div className="mb-5 overflow-hidden rounded-xl border border-line">
-          <div className={`h-1.5 ${STATUS_BAR[record.status]}`} />
-          <div className="flex flex-wrap items-center gap-2 p-4">
-            <Badge tone={STATUS_TONE[record.status]}>{STATUS_LABEL[record.status]}</Badge>
-            <Badge tone="neutral">{TYPE_LABEL[record.type]}</Badge>
-            {record.isVerifiedDbd ? (
-              <Badge tone="success">ยืนยัน DBD แล้ว</Badge>
-            ) : (
-              <Badge tone="warn">ยังไม่ยืนยัน DBD</Badge>
-            )}
-          </div>
+        <div className="mb-8 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 pr-2 text-ink-muted"><span className={`size-1.5 rounded-full ${STATUS_DOT[record.status]}`} />{STATUS_LABEL[record.status]}</span>
+          <Badge tone="neutral">{TYPE_LABEL[record.type]}</Badge>
+          {record.isVerifiedDbd ? <Badge tone="success">ยืนยัน DBD แล้ว</Badge> : <Badge tone="warn">ยังไม่ยืนยัน DBD</Badge>}
         </div>
 
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">ข้อมูลกิจการ</h3>
