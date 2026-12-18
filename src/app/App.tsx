@@ -301,8 +301,8 @@ export default function App() {
   const visibleNav = NAV.filter((n) => !n.ownerOnly || isOwner);
 
   return (
-    <div className="mesh-bg flex h-full">
-      <aside className={`glass flex shrink-0 flex-col border-r border-line/60 transition-all ${sidebarOpen ? 'w-60' : 'w-16'}`}>
+    <div className="flex h-full bg-canvas">
+      <aside className={`flex shrink-0 flex-col border-r border-line bg-surface transition-all ${sidebarOpen ? 'w-56' : 'w-16'}`}>
         <div className="flex h-14 items-center justify-between px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <BrandMark />
@@ -321,31 +321,25 @@ export default function App() {
                 key={id}
                 onClick={() => setRoute(id)}
                 title={label}
-                className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-200 ${
+                className={`group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
                   active
-                    ? 'bg-ink font-medium text-white'
-                    : 'text-ink-muted hover:bg-surface/80 hover:text-ink'
+                    ? 'bg-surface-muted font-medium text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
-                <span
-                  className={`grid size-7 shrink-0 place-items-center rounded-lg transition ${
-                    active ? 'bg-white/20' : 'bg-surface-muted group-hover:bg-accent-soft group-hover:text-accent'
-                  }`}
-                >
-                  <Icon size={16} />
-                </span>
+                <Icon size={16} className="shrink-0" />
                 {sidebarOpen && <span className="truncate">{label}</span>}
               </button>
             );
           })}
         </nav>
-        <div className="m-2 rounded-xl border border-line/70 bg-surface/80 p-2">
+        <div className="m-2 border-t border-line pt-2">
           <button
             onClick={logout}
             title="ออกจากระบบ"
             className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-sm text-ink-muted transition hover:bg-surface-muted hover:text-ink"
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-muted text-xs font-semibold text-ink">
               {(user.displayName || user.username).charAt(0).toUpperCase()}
             </span>
             {sidebarOpen && (
@@ -359,8 +353,19 @@ export default function App() {
         </div>
       </aside>
 
+      {saveState !== 'idle' && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-5 right-5 z-50 rounded-full px-4 py-2 text-xs shadow-sm ${
+            saveState === 'error' ? 'bg-danger text-white' : 'bg-ink text-white'
+          }`}
+        >
+          {saveLabel[saveState]}
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-line/60 px-6">
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-6">
           <div className="relative w-full max-w-sm">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <Input
@@ -375,9 +380,6 @@ export default function App() {
             />
           </div>
           <div className="ml-auto flex items-center gap-3">
-            <span className={`text-xs ${saveState === 'error' ? 'text-danger' : 'text-ink-muted'}`} aria-live="polite">
-              {saveLabel[saveState]}
-            </span>
             <Button variant="ghost" className="py-1.5" onClick={undo} disabled={historyCount === 0} title="ย้อนกลับ (Ctrl Z)">
               <Undo2 size={16} />
             </Button>
