@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { CircleAlert, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { Badge, Button, Dialog, Field, Input, PageHeader, Select, Spinner } from '../ui';
 import { formatDate } from '../format';
@@ -156,7 +156,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                       <td className="px-4 py-3.5">{t.taskName}</td>
                       <td className="px-4 py-3.5">
                         <div className="flex flex-col">
-                          <span className={overdue ? 'text-danger' : 'text-ink'}>{t.dueDate ? formatDate(t.dueDate) : '—'}</span>
+                          <span className={`inline-flex items-center gap-1.5 ${overdue ? 'text-danger' : 'text-ink'}`}>{overdue && <CircleAlert size={14} aria-hidden />}{t.dueDate ? formatDate(t.dueDate) : '—'}</span>
                           {days !== null && t.status !== 'completed' && (
                             <span className={`text-xs ${overdue ? 'text-danger' : soon ? 'text-ink' : 'text-ink-muted'}`}>
                               {overdue ? `เกินมา ${Math.abs(days)} วัน` : days === 0 ? 'วันนี้' : `อีก ${days} วัน`}
