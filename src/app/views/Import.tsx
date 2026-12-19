@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, Field, PageHeader, Select, Badge } from '../ui';
+import { Button, Field, PageHeader, Select } from '../ui';
 import { IMPORT_FIELDS, buildRecords, parseSheet, readWorkbook, type WorkbookData, type ColumnMap, type ImportKey, type ParsedSheet } from '../excel';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord } from '../types';
 
@@ -93,25 +93,37 @@ export function Import({ records, year, onApply }: Props) {
     <>
       <PageHeader title="นำเข้าข้อมูล" description={`นำเข้าเข้าสู่รอบ พ.ศ. ${Number(year) + 2500} จาก Excel หรือ CSV`} />
 
-      <Card className="mb-4 p-5">
-        <h2 className="mb-3 text-sm font-semibold">1. เลือกไฟล์</h2>
-        <input
-          type="file"
-          accept=".xlsx,.csv,text/csv"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
+      <Stepper current={!wb ? 1 : preview && preview.records.length ? 3 : 2} />
+
+      <section className="mb-10">
+        <label
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const file = e.dataTransfer.files?.[0];
             if (file) onFile(file);
           }}
-          className="text-sm file:mr-3 file:rounded-md file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm"
-        />
-        {fileName && <p className="mt-2 text-xs text-ink-muted">ไฟล์: {fileName}</p>}
-        {error && <p className="mt-2 text-sm text-danger" role="alert">{error}</p>}
-      </Card>
+          className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center transition hover:border-ink/40"
+        >
+          <span className="text-sm font-medium">{fileName ? fileName : 'ลากไฟล์มาวางที่นี่ หรือกดเพื่อเลือก'}</span>
+          <span className="text-xs text-ink-muted">รองรับ .xlsx และ .csv</span>
+          <input
+            type="file"
+            accept=".xlsx,.csv,text/csv"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onFile(file);
+            }}
+          />
+        </label>
+        {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
+      </section>
 
       {wb && sheet && (
         <>
-          <Card className="mb-4 p-5">
-            <h2 className="mb-3 text-sm font-semibold">2. ตรวจสอบการจับคู่คอลัมน์</h2>
+          <section className="mb-10 border-t border-line pt-6">
+            <h2 className="mb-4 text-sm font-medium">ตรวจการจับคู่คอลัมน์</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="ชีต">
                 <Select value={sheetName} onChange={(e) => loadSheet(wb, e.target.value)}>
@@ -151,16 +163,16 @@ export function Import({ records, year, onApply }: Props) {
                 </Field>
               ))}
             </div>
-          </Card>
+          </section>
 
           {preview && (
-            <Card className="mb-4 p-5">
-              <h2 className="mb-3 text-sm font-semibold">3. ตัวอย่างและการจัดการข้อมูลซ้ำ</h2>
-              <div className="mb-4 flex flex-wrap gap-2">
-                <Badge tone="accent">อ่านได้ {preview.records.length} รายการ</Badge>
-                <Badge tone="success">ใหม่ {fresh.length}</Badge>
-                <Badge tone="warn">ซ้ำกับที่มีอยู่ {conflicts.length}</Badge>
-                {preview.errors.length > 0 && <Badge tone="danger">ข้ามไป {preview.errors.length} แถว</Badge>}
+            <section className="mb-10 border-t border-line pt-6">
+              <h2 className="mb-4 text-sm font-medium">ตรวจทานก่อนนำเข้า</h2>
+              <div className="mb-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 sm:grid-cols-4">
+                <Figure label="อ่านได้" value={preview.records.length} />
+                <Figure label="ใหม่" value={fresh.length} />
+                <Figure label="ซ้ำกับที่มี" value={conflicts.length} />
+                <Figure label="ข้ามไป" value={preview.errors.length} tone={preview.errors.length ? 'text-danger' : undefined} />
               </div>
 
               {conflicts.length > 0 && (
@@ -172,23 +184,23 @@ export function Import({ records, year, onApply }: Props) {
                 </Field>
               )}
 
-              <div className="mt-4 overflow-x-auto rounded-lg border border-line">
+              <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-sm">
-                  <thead className="bg-surface-muted text-left text-ink-muted">
+                  <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
                     <tr>
-                      <th className="px-3 py-2 font-medium">ชื่อกิจการ</th>
-                      <th className="px-3 py-2 font-medium">เลขผู้เสียภาษี</th>
-                      <th className="px-3 py-2 font-medium">ประเภท</th>
-                      <th className="px-3 py-2 font-medium">สถานะ</th>
+                      <th className="px-3 py-2 font-normal">ชื่อกิจการ</th>
+                      <th className="px-3 py-2 font-normal">เลขผู้เสียภาษี</th>
+                      <th className="px-3 py-2 font-normal">ประเภท</th>
+                      <th className="px-3 py-2 font-normal">สถานะ</th>
                     </tr>
                   </thead>
                   <tbody>
                     {preview.records.slice(0, 10).map((r) => (
-                      <tr key={r.id} className="border-t border-line">
-                        <td className="px-3 py-2">{r.companyName}</td>
-                        <td className="px-3 py-2 font-mono text-xs">{r.taxId}</td>
-                        <td className="px-3 py-2">{TYPE_LABEL[r.type]}</td>
-                        <td className="px-3 py-2">{STATUS_LABEL[r.status]}</td>
+                      <tr key={r.id} className="border-b border-line/70 last:border-0">
+                        <td className="px-3 py-3 font-medium">{r.companyName}</td>
+                        <td className="px-3 py-3 font-mono text-xs text-ink-muted">{r.taxId}</td>
+                        <td className="px-3 py-3">{TYPE_LABEL[r.type]}</td>
+                        <td className="px-3 py-3 text-ink-muted">{STATUS_LABEL[r.status]}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -214,10 +226,39 @@ export function Import({ records, year, onApply }: Props) {
                   นำเข้า {preview.records.length} รายการ
                 </Button>
               </div>
-            </Card>
+            </section>
           )}
         </>
       )}
     </>
+  );
+}
+
+function Figure({ label, value, tone }: { label: string; value: number; tone?: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-xs text-ink-muted">{label}</span>
+      <span className={`tabular mt-1 text-2xl font-light tracking-tight ${tone ?? ''}`}>{value.toLocaleString('th-TH')}</span>
+    </div>
+  );
+}
+
+// Three quiet steps across the top so the user always knows where they are in the import.
+function Stepper({ current }: { current: 1 | 2 | 3 }) {
+  const steps = ['เลือกไฟล์', 'จับคู่คอลัมน์', 'ตรวจทานและนำเข้า'];
+  return (
+    <ol className="mb-10 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+      {steps.map((label, i) => {
+        const n = (i + 1) as 1 | 2 | 3;
+        const done = n < current;
+        const active = n === current;
+        return (
+          <li key={label} className={`flex items-center gap-2 ${active ? 'text-ink' : done ? 'text-ink' : 'text-ink-muted'}`}>
+            <span className={`tabular grid size-5 place-items-center rounded-full border text-[11px] ${active ? 'border-ink bg-ink text-white' : done ? 'border-ink text-ink' : 'border-line'}`}>{n}</span>
+            <span className={active ? 'font-medium' : ''}>{label}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

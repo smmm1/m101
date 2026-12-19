@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { KeyRound, Plus } from 'lucide-react';
 import { api, type ActivityEvent, type ManagedUser } from '../api';
-import { Badge, Button, Card, Dialog, Field, Input, PageHeader, Spinner } from '../ui';
+import { Badge, Button, Dialog, Field, Input, PageHeader, Spinner } from '../ui';
 import { formatDate } from '../format';
 
 type Tab = 'members' | 'activity';
@@ -53,21 +53,21 @@ function MemberList() {
       {error && <p className="mb-3 text-sm text-danger" role="alert">{error}</p>}
       {!users && !error && <Spinner label="กำลังโหลด…" />}
       {users && (
-        <Card className="overflow-x-auto">
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="border-b border-line text-left text-ink-muted">
+            <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
               <tr>
-                <th className="px-4 py-3 font-medium">ชื่อผู้ใช้</th>
-                <th className="px-4 py-3 font-medium">ชื่อที่แสดง</th>
-                <th className="px-4 py-3 font-medium">บทบาท</th>
-                <th className="px-4 py-3 font-medium">สถานะ</th>
-                <th className="px-4 py-3 font-medium">เข้าระบบได้</th>
+                <th className="px-4 py-3 font-normal">ชื่อผู้ใช้</th>
+                <th className="px-4 py-3 font-normal">ชื่อที่แสดง</th>
+                <th className="px-4 py-3 font-normal">บทบาท</th>
+                <th className="px-4 py-3 font-normal">สถานะ</th>
+                <th className="px-4 py-3 font-normal">เข้าระบบได้</th>
                 <th className="w-12 px-4 py-3" />
               </tr>
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} className="border-b border-line last:border-0">
+                <tr key={u.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
                   <td className="px-4 py-3 font-mono text-xs">{u.username}</td>
                   <td className="px-4 py-3">{u.display_name || '—'}</td>
                   <td className="px-4 py-3">{u.role === 'admin' ? 'Owner' : 'สมาชิก'}</td>
@@ -90,7 +90,7 @@ function MemberList() {
               ))}
             </tbody>
           </table>
-        </Card>
+        </div>
       )}
 
       {creating && (
@@ -240,19 +240,19 @@ function ActivityList() {
   if (!events) return <Spinner label="กำลังโหลด…" />;
 
   return (
-    <Card className="overflow-x-auto">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-sm">
-        <thead className="border-b border-line text-left text-ink-muted">
+        <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
           <tr>
-            <th className="px-4 py-3 font-medium">เวลา</th>
-            <th className="px-4 py-3 font-medium">การกระทำ</th>
-            <th className="px-4 py-3 font-medium">ประเภท</th>
-            <th className="px-4 py-3 font-medium">รายละเอียด</th>
+            <th className="px-4 py-3 font-normal">เวลา</th>
+            <th className="px-4 py-3 font-normal">การกระทำ</th>
+            <th className="px-4 py-3 font-normal">ประเภท</th>
+            <th className="px-4 py-3 font-normal">รายละเอียด</th>
           </tr>
         </thead>
         <tbody>
           {events.map((e) => (
-            <tr key={e.id} className="border-b border-line last:border-0">
+            <tr key={e.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
               <td className="px-4 py-3 text-ink-muted">{formatDate(e.created_at)}</td>
               <td className="px-4 py-3 font-mono text-xs">{e.action}</td>
               <td className="px-4 py-3">{e.resource_type}</td>
@@ -268,7 +268,7 @@ function ActivityList() {
           )}
         </tbody>
       </table>
-    </Card>
+    </div>
   );
 }
 
