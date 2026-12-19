@@ -145,7 +145,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                   <th className="w-12 px-4 py-3" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="stagger">
                 {visible.map((t) => {
                   const days = t.dueDate ? daysUntil(t.dueDate, today) : null;
                   const overdue = t.status !== 'completed' && days !== null && days < 0;

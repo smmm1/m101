@@ -158,7 +158,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
               <th className="px-4 py-3 font-normal">แก้ไขล่าสุด</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="stagger">
             {visible.map((r) => (
               <tr
                 key={r.id}

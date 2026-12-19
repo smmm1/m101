@@ -11,12 +11,12 @@ export function Members() {
   return (
     <>
       <PageHeader title="สมาชิกและกิจกรรม" description="จัดการบัญชีสมาชิกและดูประวัติการใช้งาน (เฉพาะ Owner)" />
-      <div className="mb-4 inline-flex gap-1 rounded-lg border border-line bg-surface p-1">
+      <div className="mb-6 flex gap-6">
         {(['members', 'activity'] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`rounded-md px-3 py-1.5 text-sm ${tab === t ? 'bg-accent-soft font-medium text-accent' : 'text-ink-muted hover:text-ink'}`}
+            className={`-mb-px border-b pb-1.5 text-sm transition ${tab === t ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}
           >
             {t === 'members' ? 'สมาชิก' : 'กิจกรรม'}
           </button>
@@ -43,10 +43,24 @@ function MemberList() {
     load();
   }, []);
 
+  const [query, setQuery] = useState('');
+  const all = users ?? [];
+  const activeCount = all.filter((u) => u.account_status === 'active').length;
+  const visibleUsers = all.filter((u) => {
+    const q = query.trim().toLowerCase();
+    return !q || u.username.toLowerCase().includes(q) || (u.display_name ?? '').toLowerCase().includes(q);
+  });
+
   return (
     <>
-      <div className="mb-3 flex justify-end">
-        <Button variant="primary" onClick={() => setCreating(true)}>
+      <div className="mb-8 grid grid-cols-3 gap-x-6 border-y border-line py-4">
+        <div className="flex flex-col"><span className="text-xs text-ink-muted">สมาชิกทั้งหมด</span><span className="tabular mt-1 text-2xl font-light">{all.length}</span></div>
+        <div className="flex flex-col"><span className="text-xs text-ink-muted">ใช้งานอยู่</span><span className="tabular mt-1 text-2xl font-light">{activeCount}</span></div>
+        <div className="flex flex-col"><span className="text-xs text-ink-muted">ถูกระงับ</span><span className="tabular mt-1 text-2xl font-light">{all.length - activeCount}</span></div>
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาชื่อผู้ใช้หรือชื่อที่แสดง" className="w-full sm:w-72" />
+        <Button variant="primary" onClick={() => setCreating(true)} className="ml-auto">
           <Plus size={16} /> เพิ่มสมาชิก
         </Button>
       </div>
@@ -66,7 +80,7 @@ function MemberList() {
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {visibleUsers.map((u) => (
                 <tr key={u.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
                   <td className="px-4 py-3 font-mono text-xs">{u.username}</td>
                   <td className="px-4 py-3">{u.display_name || '—'}</td>
