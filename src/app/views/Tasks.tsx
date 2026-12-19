@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CircleAlert, Plus, Trash2 } from 'lucide-react';
+import { CircleAlert, CircleCheck, Clock, Loader, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { Badge, Button, Dialog, Field, Input, PageHeader, Select, Spinner } from '../ui';
 import { formatDate } from '../format';
 import { TASK_TYPES, type AnnualTask, type BusinessRecord, type TaskStatus } from '../types';
 
-const STATUS_OPTIONS: { id: TaskStatus; label: string; dot: string }[] = [
-  { id: 'pending', label: 'รอดำเนินการ', dot: 'bg-ink-muted/50' },
-  { id: 'in_progress', label: 'กำลังดำเนินการ', dot: 'bg-ink' },
-  { id: 'completed', label: 'เสร็จสิ้น', dot: 'bg-ink/25' },
+const STATUS_OPTIONS: { id: TaskStatus; label: string; dot: string; icon: typeof Clock }[] = [
+  { id: 'pending', label: 'รอดำเนินการ', dot: 'bg-ink-muted/50', icon: Clock },
+  { id: 'in_progress', label: 'กำลังดำเนินการ', dot: 'bg-ink', icon: Loader },
+  { id: 'completed', label: 'เสร็จสิ้น', dot: 'bg-ink/25', icon: CircleCheck },
 ];
 
 type Filter = 'all' | 'overdue' | 'week' | TaskStatus;
@@ -166,7 +166,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className={`size-1.5 shrink-0 rounded-full ${STATUS_OPTIONS.find((s) => s.id === t.status)?.dot}`} />
+                          {(() => { const o = STATUS_OPTIONS.find((x) => x.id === t.status); const Icon = o?.icon ?? Clock; return <Icon size={14} aria-hidden className="shrink-0 text-ink-muted" />; })()}
                           <Select
                             aria-label="สถานะงาน"
                             value={t.status}
