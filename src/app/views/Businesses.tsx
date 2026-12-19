@@ -144,7 +144,16 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full table-fixed text-sm">
+          <colgroup>
+            <col className="w-12" />
+            <col className="w-20" />
+            <col />
+            <col className="w-44" />
+            <col className="w-36" />
+            <col className="w-36" />
+            <col className="w-36" />
+          </colgroup>
           <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
             <tr>
               <th className="w-10 px-4 py-3">
@@ -176,14 +185,14 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
                 </td>
                 <td className="px-4 py-3 text-ink-muted">{r.sequenceNo}</td>
                 <td className="px-4 py-3">
-                  <span className="font-medium">{r.companyName || '—'}</span>
+                  <span className="block truncate font-medium">{r.companyName || '—'}</span>
                 </td>
-                <td className="px-4 py-3 font-mono text-xs text-ink-muted">{r.taxId || '—'}</td>
-                <td className="px-4 py-3">{TYPE_LABEL[r.type]}</td>
+                <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">{r.taxId || '—'}</td>
+                <td className="truncate px-4 py-3">{TYPE_LABEL[r.type]}</td>
                 <td className="px-4 py-3">
                   <span className="inline-flex items-center gap-2 text-ink-muted"><span className={`size-1.5 rounded-full ${STATUS_DOT[r.status]}`} />{STATUS_LABEL[r.status]}</span>
                 </td>
-                <td className="px-4 py-3 text-ink-muted">{formatDate(r.updatedAt)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{formatDate(r.updatedAt)}</td>
               </tr>
             ))}
             {visible.length === 0 && (
