@@ -1,10 +1,16 @@
 import { useMemo, useState } from 'react';
-import { BadgeCheck, Building2, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, Pencil, Plus, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
+import { BadgeCheck, Building2, Store, UserRound, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, Pencil, Plus, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BusinessSummary } from './BusinessSummary';
 import { Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../ui';
 import { formatDate, isValidTaxId, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
+
+const TYPE_ICON: Record<BusinessType, typeof Building2> = {
+  company: Building2,
+  partnership: Store,
+  individual: UserRound,
+};
 
 const STATUS_DOT: Record<BusinessStatus, string> = {
   pending: 'bg-ink-muted/50',
@@ -188,7 +194,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
                   <span className="block truncate font-medium">{r.companyName || '—'}</span>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">{r.taxId || '—'}</td>
-                <td className="truncate px-4 py-3">{TYPE_LABEL[r.type]}</td>
+                <td className="truncate px-4 py-3"><span className="inline-flex items-center gap-2">{(() => { const Icon = TYPE_ICON[r.type]; return <Icon size={14} className="text-ink-muted" />; })()}{TYPE_LABEL[r.type]}</span></td>
                 <td className="px-4 py-3">
                   <span className="inline-flex items-center gap-2 text-ink-muted"><span className={`size-1.5 rounded-full ${STATUS_DOT[r.status]}`} />{STATUS_LABEL[r.status]}</span>
                 </td>
