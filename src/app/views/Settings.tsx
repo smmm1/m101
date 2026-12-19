@@ -89,7 +89,7 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="border-t border-line pt-6">
-          <h2 className="mb-4 text-sm font-normal">ธีม</h2>
+          <h2 className="mb-4 text-sm font-medium">ธีม</h2>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {THEMES.map(({ id, label, icon: Icon }) => (
               <button
@@ -107,7 +107,7 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
         </section>
 
         <section className="border-t border-line pt-6">
-          <h2 className="mb-4 text-sm font-normal">บัญชี</h2>
+          <h2 className="mb-4 text-sm font-medium">บัญชี</h2>
           <dl className="mt-4 text-sm">
             <div className="flex justify-between py-1.5">
               <dt className="text-ink-muted">ชื่อผู้ใช้</dt>
@@ -124,7 +124,7 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
         </section>
 
         <section className="border-t border-line pt-6 lg:col-span-2">
-          <h2 className="mb-4 text-sm font-normal">รอบปีบัญชี</h2>
+          <h2 className="mb-4 text-sm font-medium">รอบปีบัญชี</h2>
           <ul className="mt-4 divide-y divide-line text-sm">
             {data.availableYears.map((code) => (
               <li key={code} className="flex items-center justify-between py-2.5">
@@ -161,7 +161,7 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
         </section>
 
         <section className="border-t border-line pt-6 lg:col-span-2">
-          <h2 className="mb-4 text-sm font-normal">ส่งออกและสำรองข้อมูล</h2>
+          <h2 className="mb-4 text-sm font-medium">ส่งออกและสำรองข้อมูล</h2>
           <p className="mt-1 text-sm text-ink-muted">ไฟล์สำรองและไฟล์ Excel มีรหัสผ่านและรหัส e-Filing ในรูปแบบข้อความธรรมดา เก็บไว้ในที่ปลอดภัย</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => exportRecords(records, year)}>
