@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatDate } from '../format';
+import { Building2, Store, UserRound } from 'lucide-react';
 import { EmptyState } from '../ui';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
@@ -124,8 +125,13 @@ export function Dashboard({
               const width = total ? (t.count / total) * 100 : 0;
               return (
                 <li key={t.id} className="flex flex-col gap-2">
-                  <div className="flex justify-between text-sm">
-                    <span>{t.label}</span>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-2.5">
+                      <span className="grid size-7 place-items-center rounded-md border border-line bg-surface-muted text-ink-muted">
+                        {t.id === 'company' ? <Building2 size={14} /> : t.id === 'partnership' ? <Store size={14} /> : <UserRound size={14} />}
+                      </span>
+                      {t.label}
+                    </span>
                     <span className="tabular text-ink-muted">{t.count}</span>
                   </div>
                   <div className="h-px w-full bg-line">
