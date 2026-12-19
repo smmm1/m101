@@ -6,6 +6,12 @@ import { Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHead
 import { formatDate, isValidTaxId, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
+const TYPE_TEXT: Record<BusinessType, string> = {
+  company: 'text-sky-700',
+  partnership: 'text-amber-700',
+  individual: 'text-emerald-700',
+};
+
 const TYPE_ICON: Record<BusinessType, typeof Building2> = {
   company: Building2,
   partnership: Store,
@@ -194,7 +200,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
                   <span className="block truncate font-medium">{r.companyName || '—'}</span>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">{r.taxId || '—'}</td>
-                <td className="truncate px-4 py-3"><span className="inline-flex items-center gap-2">{(() => { const Icon = TYPE_ICON[r.type]; return <Icon size={14} className="text-ink-muted" />; })()}{TYPE_LABEL[r.type]}</span></td>
+                <td className="truncate px-4 py-3"><span className="inline-flex items-center gap-2">{(() => { const Icon = TYPE_ICON[r.type]; return <Icon size={14} className={TYPE_TEXT[r.type]} />; })()}{TYPE_LABEL[r.type]}</span></td>
                 <td className="px-4 py-3">
                   <span className="inline-flex items-center gap-2 text-ink-muted"><span className={`size-1.5 rounded-full ${STATUS_DOT[r.status]}`} />{STATUS_LABEL[r.status]}</span>
                 </td>

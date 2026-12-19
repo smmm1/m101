@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import { formatDate } from '../format';
 import { Building2, Store, UserRound } from 'lucide-react';
 import { EmptyState } from '../ui';
+
+const TYPE_TINT: Record<string, string> = {
+  company: 'border-sky-200 bg-sky-50 text-sky-700',
+  partnership: 'border-amber-200 bg-amber-50 text-amber-700',
+  individual: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+};
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
 type Route = 'dashboard' | 'businesses' | 'tasks' | 'settings';
@@ -127,7 +133,7 @@ export function Dashboard({
                 <li key={t.id} className="flex flex-col gap-2">
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-2.5">
-                      <span className="grid size-7 place-items-center rounded-md border border-line bg-surface-muted text-ink-muted">
+                      <span className={`grid size-7 place-items-center rounded-md border ${TYPE_TINT[t.id] ?? "border-line bg-surface-muted text-ink-muted"}`}>
                         {t.id === 'company' ? <Building2 size={14} /> : t.id === 'partnership' ? <Store size={14} /> : <UserRound size={14} />}
                       </span>
                       {t.label}
