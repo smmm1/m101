@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatDate } from '../format';
-import { Building2, Store, UserRound } from 'lucide-react';
+import { Building2, CircleCheck, Clock, Loader, Store, TriangleAlert, UserRound } from 'lucide-react';
 import { EmptyState } from '../ui';
 
 const TYPE_TINT: Record<string, string> = {
@@ -85,18 +85,22 @@ export function Dashboard({
           )}
         </div>
 
-        <dl className="grid grid-cols-2 gap-y-6 border-t border-line pt-6 sm:grid-cols-4">
-          {statuses.map((s) => (
-            <div key={s.id}>
-              <dt className="text-sm text-ink-muted">{s.label}</dt>
-              <dd className="tabular mt-1 text-2xl font-normal"><Figure value={s.count} /></dd>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { key: 'pending', label: STATUS_LABEL.pending, value: count('pending'), icon: <Clock size={16} />, tone: 'text-ink-muted' },
+            { key: 'in_progress', label: STATUS_LABEL.in_progress, value: count('in_progress'), icon: <Loader size={16} />, tone: 'text-ink' },
+            { key: 'completed', label: STATUS_LABEL.completed, value: completed, icon: <CircleCheck size={16} />, tone: 'text-ink' },
+            { key: 'incomplete', label: 'ข้อมูลไม่ครบ', value: incomplete, icon: <TriangleAlert size={16} />, tone: incomplete ? 'text-warn' : 'text-ink-muted' },
+          ].map((c) => (
+            <div key={c.key} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+              <div className="flex items-center justify-between text-ink-muted">
+                <span className="text-sm">{c.label}</span>
+                <span className={c.tone}>{c.icon}</span>
+              </div>
+              <p className="tabular text-3xl font-light"><Figure value={c.value} /></p>
             </div>
           ))}
-          <div>
-            <dt className="text-sm text-ink-muted">ข้อมูลไม่ครบ</dt>
-            <dd className="tabular mt-1 text-2xl font-normal"><Figure value={incomplete} /></dd>
-          </div>
-        </dl>
+        </div>
       </section>
 
       <div className="grid gap-12 lg:grid-cols-5">
