@@ -281,35 +281,37 @@ function DetailDialog({
     setConfirming(false);
     onClose();
   };
+  const actions = (
+          confirming ? (
+            <>
+              <span className="mr-auto self-center text-sm text-danger">ลบรายการนี้ถาวร?</span>
+              <Button variant="ghost" onClick={() => setConfirming(false)}>
+                ยกเลิก
+              </Button>
+              <Button variant="danger" onClick={() => onDelete(record.id)}>
+                ยืนยันการลบ
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={() => setConfirming(true)}>
+                <Trash2 size={15} /> ลบ
+              </Button>
+              <Button variant="primary" onClick={() => onEdit(record)}>
+                <Pencil size={15} /> แก้ไข
+              </Button>
+            </>
+          )
+  );
+
   return (
     <Dialog
       open
       title={record.companyName || 'ไม่มีชื่อ'}
       onClose={close}
-      footer={
-        confirming ? (
-          <>
-            <span className="mr-auto self-center text-sm text-danger">ลบรายการนี้ถาวร?</span>
-            <Button variant="ghost" onClick={() => setConfirming(false)}>
-              ยกเลิก
-            </Button>
-            <Button variant="danger" onClick={() => onDelete(record.id)}>
-              ยืนยันการลบ
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={() => setConfirming(true)}>
-              <Trash2 size={15} /> ลบ
-            </Button>
-            <Button variant="primary" onClick={() => onEdit(record)}>
-              <Pencil size={15} /> แก้ไข
-            </Button>
-          </>
-        )
-      }
     >
       <div className="text-sm">
+        <div className="mb-6 flex flex-wrap items-center justify-end gap-2 border-b border-line pb-5">{actions}</div>
         <div className="mb-8 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-2 pr-2 text-ink-muted"><span className={`size-1.5 rounded-full ${STATUS_DOT[record.status]}`} />{STATUS_LABEL[record.status]}</span>
           <Badge tone="neutral">{TYPE_LABEL[record.type]}</Badge>
