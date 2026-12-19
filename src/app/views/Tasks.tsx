@@ -1,20 +1,35 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
-import { Badge, Button, Card, Dialog, Field, Input, PageHeader, Select, Spinner } from '../ui';
+import { Badge, Button, Dialog, Field, Input, PageHeader, Select, Spinner } from '../ui';
 import { formatDate } from '../format';
 import { TASK_TYPES, type AnnualTask, type BusinessRecord, type TaskStatus } from '../types';
 
-const STATUS_OPTIONS: { id: TaskStatus; label: string; tone: 'warn' | 'accent' | 'success' }[] = [
-  { id: 'pending', label: 'รอดำเนินการ', tone: 'warn' },
-  { id: 'in_progress', label: 'กำลังดำเนินการ', tone: 'accent' },
-  { id: 'completed', label: 'เสร็จสิ้น', tone: 'success' },
+const STATUS_OPTIONS: { id: TaskStatus; label: string; dot: string }[] = [
+  { id: 'pending', label: 'รอดำเนินการ', dot: 'bg-ink-muted/50' },
+  { id: 'in_progress', label: 'กำลังดำเนินการ', dot: 'bg-ink' },
+  { id: 'completed', label: 'เสร็จสิ้น', dot: 'bg-ink/25' },
 ];
+
+type Filter = 'all' | 'overdue' | 'week' | TaskStatus;
+
+const DAY = 86_400_000;
+
+// Whole days from today to a yyyy-mm-dd date; negative means already past.
+function daysUntil(date: string, today: number): number {
+  const target = Date.parse(`${date}T00:00:00+07:00`);
+  return Math.round((target - today) / DAY);
+}
 
 export function Tasks({ year, businesses, canEdit }: { year: string; businesses: BusinessRecord[]; canEdit: boolean }) {
   const [tasks, setTasks] = useState<AnnualTask[] | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all');
+  const today = useMemo(() => {
+    const local = new Date(Date.now() + 7 * 3600_000);
+    return Date.parse(`${local.toISOString().slice(0, 10)}T00:00:00+07:00`);
+  }, []);
 
   const load = useCallback(async () => {
     setError('');
@@ -50,11 +65,41 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
     }
   };
 
+  const all = tasks ?? [];
+  const open = all.filter((t) => t.status !== 'completed');
+  const overdueCount = open.filter((t) => t.dueDate && daysUntil(t.dueDate, today) < 0).length;
+  const weekCount = open.filter((t) => t.dueDate && daysUntil(t.dueDate, today) >= 0 && daysUntil(t.dueDate, today) <= 7).length;
+  const doneCount = all.length - open.length;
+  const donePercent = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+
+  const visible = useMemo(() => {
+    const list = all.filter((t) => {
+      if (filter === 'all') return true;
+      if (filter === 'overdue') return t.status !== 'completed' && !!t.dueDate && daysUntil(t.dueDate, today) < 0;
+      if (filter === 'week') return t.status !== 'completed' && !!t.dueDate && daysUntil(t.dueDate, today) >= 0 && daysUntil(t.dueDate, today) <= 7;
+      return t.status === filter;
+    });
+    // Open work first, earliest deadline first; finished work sinks to the bottom.
+    return [...list].sort((a, b) => {
+      if ((a.status === 'completed') !== (b.status === 'completed')) return a.status === 'completed' ? 1 : -1;
+      return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+    });
+  }, [all, filter, today]);
+
+  const filters: { id: Filter; label: string }[] = [
+    { id: 'all', label: 'ทั้งหมด' },
+    { id: 'overdue', label: 'เกินกำหนด' },
+    { id: 'week', label: 'ภายใน 7 วัน' },
+    { id: 'pending', label: 'รอดำเนินการ' },
+    { id: 'in_progress', label: 'กำลังดำเนินการ' },
+    { id: 'completed', label: 'เสร็จสิ้น' },
+  ];
+
   return (
     <>
       <PageHeader
         title="งานประจำปี"
-        description={`ภ.ง.ด. งบการเงิน และงานประจำปีของแต่ละกิจการ`}
+        description="ภ.ง.ด. งบการเงิน และงานประจำปีของแต่ละกิจการ"
         actions={
           canEdit ? (
             <Button variant="primary" onClick={() => setAdding(true)} disabled={businesses.length === 0}>
@@ -68,56 +113,96 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
       {!tasks && !error && <Spinner label="กำลังโหลดงาน…" />}
 
       {tasks && (
-        <Card className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-b border-line text-left text-ink-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">กิจการ</th>
-                <th className="px-4 py-3 font-medium">งาน</th>
-                <th className="px-4 py-3 font-medium">กำหนดส่ง</th>
-                <th className="px-4 py-3 font-medium">สถานะ</th>
-                <th className="w-12 px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {tasks.map((t) => {
-                const overdue = t.status !== 'completed' && t.dueDate && t.dueDate < new Date().toISOString().slice(0, 10);
-                return (
-                  <tr key={t.id} className="border-b border-line last:border-0">
-                    <td className="px-4 py-3 font-medium">{t.businessName}</td>
-                    <td className="px-4 py-3">{t.taskName}</td>
-                    <td className="px-4 py-3">
-                      <span className={overdue ? 'text-danger' : 'text-ink-muted'}>{t.dueDate ? formatDate(t.dueDate) : '—'}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Select value={t.status} disabled={!canEdit} onChange={(e) => changeStatus(t, e.target.value as TaskStatus)} className="w-auto py-1">
-                        {STATUS_OPTIONS.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </Select>
-                    </td>
-                    <td className="px-4 py-3">
-                      {canEdit && (
-                        <button onClick={() => remove(t)} className="text-ink-muted hover:text-danger" aria-label="ลบงาน">
-                          <Trash2 size={16} />
-                        </button>
-                      )}
+        <>
+          <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 lg:grid-cols-4">
+            <Figure label="เกินกำหนด" value={overdueCount} tone={overdueCount ? 'text-danger' : undefined} />
+            <Figure label="ภายใน 7 วัน" value={weekCount} />
+            <Figure label="ค้างอยู่" value={open.length} />
+            <Figure label="เสร็จแล้ว" value={`${donePercent}%`} />
+          </div>
+
+          <div className="mb-5 flex flex-wrap gap-5">
+            {filters.map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setFilter(f.id)}
+                aria-pressed={filter === f.id}
+                className={`-mb-px border-b pb-1.5 text-sm transition ${filter === f.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-sm">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+                <tr>
+                  <th className="px-4 py-3 font-normal">กิจการ</th>
+                  <th className="px-4 py-3 font-normal">งาน</th>
+                  <th className="px-4 py-3 font-normal">กำหนดส่ง</th>
+                  <th className="px-4 py-3 font-normal">สถานะ</th>
+                  <th className="w-12 px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody className="stagger">
+                {visible.map((t) => {
+                  const days = t.dueDate ? daysUntil(t.dueDate, today) : null;
+                  const overdue = t.status !== 'completed' && days !== null && days < 0;
+                  const soon = t.status !== 'completed' && days !== null && days >= 0 && days <= 7;
+                  return (
+                    <tr key={t.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
+                      <td className="px-4 py-3.5 font-medium">{t.businessName}</td>
+                      <td className="px-4 py-3.5">{t.taskName}</td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-col">
+                          <span className={overdue ? 'text-danger' : 'text-ink'}>{t.dueDate ? formatDate(t.dueDate) : '—'}</span>
+                          {days !== null && t.status !== 'completed' && (
+                            <span className={`text-xs ${overdue ? 'text-danger' : soon ? 'text-ink' : 'text-ink-muted'}`}>
+                              {overdue ? `เกินมา ${Math.abs(days)} วัน` : days === 0 ? 'วันนี้' : `อีก ${days} วัน`}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className={`size-1.5 shrink-0 rounded-full ${STATUS_OPTIONS.find((s) => s.id === t.status)?.dot}`} />
+                          <Select
+                            aria-label="สถานะงาน"
+                            value={t.status}
+                            disabled={!canEdit}
+                            onChange={(e) => changeStatus(t, e.target.value as TaskStatus)}
+                            className="!w-44 border-transparent bg-transparent py-1 pl-1 text-sm"
+                          >
+                            {STATUS_OPTIONS.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.label}
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {canEdit && (
+                          <button onClick={() => remove(t)} className="text-ink-muted transition hover:text-danger" aria-label="ลบงาน">
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {visible.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-16 text-center text-sm text-ink-muted">
+                      {all.length === 0 ? 'ยังไม่มีงานในรอบปีนี้' : 'ไม่มีงานในตัวกรองนี้'}
                     </td>
                   </tr>
-                );
-              })}
-              {tasks.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-ink-muted">
-                    ยังไม่มีงานในรอบปีนี้
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </Card>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {adding && (
@@ -132,6 +217,15 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
         />
       )}
     </>
+  );
+}
+
+function Figure({ label, value, tone }: { label: string; value: number | string; tone?: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-xs text-ink-muted">{label}</span>
+      <span className={`tabular mt-1 text-2xl font-light tracking-tight ${tone ?? ''}`}>{typeof value === 'number' ? value.toLocaleString('th-TH') : value}</span>
+    </div>
   );
 }
 

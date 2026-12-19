@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Copy, Download, FileSpreadsheet, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-react';
 import { api } from '../api';
-import { Button, Card, Dialog, Field, Input, PageHeader, Select } from '../ui';
+import { Button, Dialog, Field, Input, PageHeader, Select } from '../ui';
 import { fiscalYearLabel } from '../format';
 import { exportRecords } from '../excel';
 import type { BusinessRecord, DirectoryData, SessionUser } from '../types';
@@ -88,8 +88,8 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
       <PageHeader title="ตั้งค่า" description="ธีม รอบปี ข้อมูล และบัญชีของคุณ" />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="p-5">
-          <h2 className="text-sm font-semibold">ธีม</h2>
+        <section className="border-t border-line pt-6">
+          <h2 className="mb-4 text-sm font-normal">ธีม</h2>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {THEMES.map(({ id, label, icon: Icon }) => (
               <button
@@ -104,10 +104,10 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
               </button>
             ))}
           </div>
-        </Card>
+        </section>
 
-        <Card className="p-5">
-          <h2 className="text-sm font-semibold">บัญชี</h2>
+        <section className="border-t border-line pt-6">
+          <h2 className="mb-4 text-sm font-normal">บัญชี</h2>
           <dl className="mt-4 text-sm">
             <div className="flex justify-between py-1.5">
               <dt className="text-ink-muted">ชื่อผู้ใช้</dt>
@@ -121,10 +121,10 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
           <Button className="mt-4" onClick={() => setPwOpen(true)}>
             เปลี่ยนรหัสผ่าน
           </Button>
-        </Card>
+        </section>
 
-        <Card className="p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold">รอบปีบัญชี</h2>
+        <section className="border-t border-line pt-6 lg:col-span-2">
+          <h2 className="mb-4 text-sm font-normal">รอบปีบัญชี</h2>
           <ul className="mt-4 divide-y divide-line text-sm">
             {data.availableYears.map((code) => (
               <li key={code} className="flex items-center justify-between py-2.5">
@@ -158,10 +158,10 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
               </Button>
             </div>
           )}
-        </Card>
+        </section>
 
-        <Card className="p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold">ส่งออกและสำรองข้อมูล</h2>
+        <section className="border-t border-line pt-6 lg:col-span-2">
+          <h2 className="mb-4 text-sm font-normal">ส่งออกและสำรองข้อมูล</h2>
           <p className="mt-1 text-sm text-ink-muted">ไฟล์สำรองและไฟล์ Excel มีรหัสผ่านและรหัส e-Filing ในรูปแบบข้อความธรรมดา เก็บไว้ในที่ปลอดภัย</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => exportRecords(records, year)}>
@@ -193,7 +193,7 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
               {message.text}
             </p>
           )}
-        </Card>
+        </section>
       </div>
 
       {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} onDone={() => flash('ok', 'เปลี่ยนรหัสผ่านแล้ว')} />}

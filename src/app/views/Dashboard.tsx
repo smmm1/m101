@@ -54,7 +54,7 @@ export function Dashboard({
   const types = (Object.keys(TYPE_LABEL) as BusinessType[]).map((t) => ({ id: t, label: TYPE_LABEL[t], count: records.filter((r) => r.type === t).length }));
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-14 pb-16">
+    <div className="stagger mx-auto flex max-w-5xl flex-col gap-14 pb-16">
       <header className="flex flex-col gap-2">
         <p className="text-xs uppercase tracking-[0.18em] text-ink-muted">พ.ศ. {Number(year) + 2500}</p>
         <h1 className="text-3xl font-medium tracking-tight">สวัสดี, {displayName}</h1>
