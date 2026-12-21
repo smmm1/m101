@@ -69,7 +69,7 @@ function MemberList() {
       {!users && !error && <Spinner label="กำลังโหลด…" />}
       {users && (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full table-fixed text-sm"><colgroup><col className="w-44" /><col /><col className="w-32" /><col className="w-32" /><col className="w-40" /><col className="w-12" /></colgroup>
             <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
               <tr>
                 <th className="px-4 py-3 font-normal">ชื่อผู้ใช้</th>
@@ -267,7 +267,7 @@ function ActivityList() {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-sm">
+      <table className="w-full table-fixed text-sm"><colgroup><col className="w-40" /><col className="w-48" /><col className="w-32" /><col /></colgroup>
         <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
           <tr>
             <th className="px-4 py-3 font-normal">เวลา</th>

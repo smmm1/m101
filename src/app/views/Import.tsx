@@ -191,7 +191,7 @@ export function Import({ records, year, onApply }: Props) {
               )}
 
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[560px] text-sm">
+                <table className="w-full table-fixed text-sm"><colgroup><col /><col className="w-48" /><col className="w-32" /><col className="w-32" /></colgroup>
                   <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
                     <tr>
                       <th className="px-3 py-2 font-normal">ชื่อกิจการ</th>
