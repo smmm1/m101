@@ -1,5 +1,8 @@
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
-import { X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
+
+/** The one quiet heading style used for section titles and table column headers. */
+export const HEADING_CLASS = 'text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted/80';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -68,6 +71,70 @@ export function Card({ className = '', children }: { className?: string; childre
   );
 }
 
+/** Search box with a leading icon, used in page filter rows. */
+export function SearchField({
+  value,
+  onChange,
+  placeholder,
+  className = '',
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  className?: string;
+}) {
+  return (
+    <div className={`relative ${className}`}>
+      <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden />
+      <Input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="pl-9" />
+    </div>
+  );
+}
+
+/** Underline tabs used to filter a list. Pass short labels. */
+export function FilterTabs<T extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-x-5 gap-y-2">
+      {items.map((item) => {
+        const active = value === item.id;
+        return (
+          <button
+            key={item.id}
+            onClick={() => onChange(item.id)}
+            aria-pressed={active}
+            className={`-mb-px border-b pb-1.5 text-sm transition ${active ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One figure in a quiet summary row. */
+export function Stat({ label, value, tone = '' }: { label: string; value: ReactNode; tone?: string }) {
+  return (
+    <div className="flex min-w-0 flex-col">
+      <span className="text-xs text-ink-muted">{label}</span>
+      <span className={`tabular mt-1 text-2xl font-light tracking-tight ${tone}`}>{value}</span>
+    </div>
+  );
+}
+
+/** Quiet row of three or four figures, separated by hairlines. */
+export function StatRow({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 lg:grid-cols-4">{children}</div>;
+}
+
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -87,12 +154,14 @@ export function Dialog({
   onClose,
   children,
   footer,
+  width = 'max-w-md',
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** Tailwind max-width class for the panel, e.g. `max-w-2xl`. Defaults to `max-w-md`. */
   width?: string;
 }) {
   useEffect(() => {
@@ -111,7 +180,7 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         onMouseDown={(event) => event.stopPropagation()}
-        className="panel-in flex h-full w-full max-w-md flex-col border-l border-line bg-surface"
+        className={`panel-in flex h-full w-full ${width} flex-col border-l border-line bg-surface`}
       >
         <div className="flex items-center justify-between px-6 py-5">
           <h2 className="text-base font-medium tracking-tight">{title}</h2>
@@ -159,11 +228,11 @@ export function BrandMark({ size = 28 }: { size?: number }) {
   );
 }
 
-export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+export function EmptyState({ title, hint, action, icon }: { title: string; hint?: string; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-      <div className="float mb-2 grid size-12 place-items-center rounded-2xl bg-surface-muted text-ink-muted">
-        <span className="text-xl">＋</span>
+      <div className="float mb-2 grid size-12 place-items-center rounded-2xl bg-surface-muted text-ink-muted" aria-hidden>
+        {icon ?? <span className="text-xl">＋</span>}
       </div>
       <p className="font-medium">{title}</p>
       {hint && <p className="max-w-xs text-sm text-ink-muted">{hint}</p>}

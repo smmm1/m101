@@ -28,7 +28,10 @@ export function Login({ onSuccess }: { onSuccess: (user: SessionUser) => Promise
       <form onSubmit={submit} className="flex w-full max-w-[300px] flex-col gap-3">
         <div className="mb-6 flex flex-col items-center gap-[18px]">
           <span className="grid size-11 place-items-center rounded-xl bg-[#0b1f26] text-lg font-semibold text-white">M</span>
-          <h1 className="text-lg font-medium tracking-tight">เข้าสู่ระบบ</h1>
+          <div className="text-center">
+            <h1 className="text-lg font-medium tracking-tight">เข้าสู่ระบบ</h1>
+            <p className="mt-1 text-sm text-[#6b7480]">ทะเบียนกิจการ</p>
+          </div>
         </div>
         <Input
           aria-label="ชื่อผู้ใช้"

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { formatDate } from '../format';
-import { Building2, CircleCheck, Clock, Loader, Store, TriangleAlert, UserRound } from 'lucide-react';
-import { EmptyState } from '../ui';
+import { Building2, Store, TriangleAlert, UserRound } from 'lucide-react';
+import { EmptyState, HEADING_CLASS, PageHeader, Stat, StatRow } from '../ui';
+import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
 const TYPE_TINT: Record<string, string> = {
   company: 'border-sky-200 bg-sky-50 text-sky-700',
   partnership: 'border-amber-200 bg-amber-50 text-amber-700',
   individual: 'border-emerald-200 bg-emerald-50 text-emerald-700',
 };
-import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
 type Route = 'dashboard' | 'businesses' | 'tasks' | 'settings';
 
@@ -61,56 +61,50 @@ export function Dashboard({
   const types = (Object.keys(TYPE_LABEL) as BusinessType[]).map((t) => ({ id: t, label: TYPE_LABEL[t], count: records.filter((r) => r.type === t).length }));
 
   return (
-    <div className="stagger mx-auto flex max-w-5xl flex-col gap-14 pb-16">
-      <header className="flex flex-col gap-2">
-        <p className="text-xs uppercase tracking-[0.18em] text-ink-muted">พ.ศ. {Number(year) + 2500}</p>
-        <h1 className="text-3xl font-medium tracking-tight">สวัสดี, {displayName}</h1>
-      </header>
+    <div className="stagger mx-auto flex max-w-5xl flex-col gap-y-8 pb-16">
+      <PageHeader
+        title={`สวัสดี, ${displayName}`}
+        description={`ภาพรวมรอบ พ.ศ. ${Number(year) + 2500} · ${total.toLocaleString('th-TH')} กิจการ`}
+        actions={
+          <button onClick={() => onNavigate('businesses')} className="text-sm text-ink-muted transition hover:text-ink">
+            ไปที่ทะเบียนกิจการ →
+          </button>
+        }
+      />
 
-      <section aria-label="ภาพรวม" className="flex flex-col gap-8">
-        <div className="flex flex-wrap items-end gap-x-12 gap-y-6">
-          <div>
-            <p className="text-sm text-ink-muted">กิจการทั้งหมด</p>
-            <p className="tabular mt-1 text-7xl font-light tracking-tight"><Figure value={total} /></p>
+      <section aria-label="ตัวเลขสรุป" className="flex flex-col gap-y-8">
+        <StatRow>
+          <Stat label="กิจการทั้งหมด" value={<Figure value={total} />} />
+          <Stat label={STATUS_LABEL.pending} value={<Figure value={count('pending')} />} tone="text-ink-muted" />
+          <Stat label={STATUS_LABEL.in_progress} value={<Figure value={count('in_progress')} />} />
+          <Stat label={STATUS_LABEL.completed} value={<><Figure value={completed} /><span className="ml-1.5 text-sm text-ink-muted">{percent}%</span></>} />
+        </StatRow>
+
+        <div>
+          <div className="flex h-[3px] w-full overflow-hidden rounded-full bg-line" role="img" aria-label="สัดส่วนสถานะ">
+            {statuses.map((s) =>
+              s.count ? <span key={s.id} className={STATUS_BAR[s.id]} style={{ width: `${(s.count / total) * 100}%` }} /> : null,
+            )}
           </div>
-          <div>
-            <p className="text-sm text-ink-muted">เสร็จสิ้น</p>
-            <p className="tabular mt-1 text-5xl font-light tracking-tight"><Figure value={percent} />%</p>
-          </div>
-        </div>
-
-        <div className="flex h-[3px] w-full overflow-hidden rounded-full bg-line" role="img" aria-label="สัดส่วนสถานะ">
-          {statuses.map((s) =>
-            s.count ? <span key={s.id} className={STATUS_BAR[s.id]} style={{ width: `${(s.count / total) * 100}%` }} /> : null,
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { key: 'pending', label: STATUS_LABEL.pending, value: count('pending'), icon: <Clock size={16} />, tone: 'text-ink-muted' },
-            { key: 'in_progress', label: STATUS_LABEL.in_progress, value: count('in_progress'), icon: <Loader size={16} />, tone: 'text-ink' },
-            { key: 'completed', label: STATUS_LABEL.completed, value: completed, icon: <CircleCheck size={16} />, tone: 'text-ink' },
-            { key: 'incomplete', label: 'ข้อมูลไม่ครบ', value: incomplete, icon: <TriangleAlert size={16} />, tone: incomplete ? 'text-warn' : 'text-ink-muted' },
-          ].map((c) => (
-            <div key={c.key} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-              <div className="flex items-center justify-between text-ink-muted">
-                <span className="text-sm">{c.label}</span>
-                <span className={c.tone}>{c.icon}</span>
-              </div>
-              <p className="tabular text-3xl font-light"><Figure value={c.value} /></p>
-            </div>
-          ))}
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted">
+            {statuses.map((s) => (
+              <li key={s.id} className="flex items-center gap-2">
+                <span className={`size-1.5 rounded-full ${STATUS_BAR[s.id]}`} />
+                {s.label} <span className="tabular">{s.count.toLocaleString('th-TH')}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
       <div className="grid gap-12 lg:grid-cols-5">
         <section className="flex flex-col gap-4 lg:col-span-3" aria-labelledby="recent-title">
           <div className="flex items-baseline justify-between border-b border-line pb-3">
-            <h2 id="recent-title" className="text-sm font-medium">กิจกรรมล่าสุด</h2>
+            <h2 id="recent-title" className={HEADING_CLASS}>กิจกรรมล่าสุด</h2>
             <button onClick={() => onNavigate('businesses')} className="text-xs text-ink-muted hover:text-ink">ดูทั้งหมด</button>
           </div>
           {recent.length === 0 ? (
-            <EmptyState title="ยังไม่มีกิจการในรอบนี้" hint="เพิ่มกิจการแรกจากหน้าทะเบียนกิจการ" />
+            <EmptyState title="ยังไม่มีกิจการในรอบนี้" hint="เพิ่มกิจการแรกจากหน้าทะเบียนกิจการ" icon={<Building2 size={20} />} />
           ) : (
             <ol className="flex flex-col">
               {recent.map((r) => (
@@ -128,17 +122,18 @@ export function Dashboard({
 
         <section className="flex flex-col gap-4 lg:col-span-2" aria-labelledby="type-title">
           <div className="border-b border-line pb-3">
-            <h2 id="type-title" className="text-sm font-medium">ประเภทนิติบุคคล</h2>
+            <h2 id="type-title" className={HEADING_CLASS}>ประเภทนิติบุคคล</h2>
           </div>
           <ul className="flex flex-col gap-5">
             {types.map((t) => {
               const width = total ? (t.count / total) * 100 : 0;
+              const Icon = t.id === 'company' ? Building2 : t.id === 'partnership' ? Store : UserRound;
               return (
                 <li key={t.id} className="flex flex-col gap-2">
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-2.5">
-                      <span className={`grid size-7 place-items-center rounded-md border ${TYPE_TINT[t.id] ?? "border-line bg-surface-muted text-ink-muted"}`}>
-                        {t.id === 'company' ? <Building2 size={14} /> : t.id === 'partnership' ? <Store size={14} /> : <UserRound size={14} />}
+                      <span className={`grid size-7 place-items-center rounded-md border ${TYPE_TINT[t.id] ?? 'border-line bg-surface-muted text-ink-muted'}`}>
+                        <Icon size={14} />
                       </span>
                       {t.label}
                     </span>
@@ -151,6 +146,12 @@ export function Dashboard({
               );
             })}
           </ul>
+          {incomplete > 0 && (
+            <p className="flex items-center gap-2 pt-2 text-sm text-warn">
+              <TriangleAlert size={15} aria-hidden />
+              ข้อมูลเข้าระบบไม่ครบ {incomplete.toLocaleString('th-TH')} รายการ
+            </p>
+          )}
         </section>
       </div>
     </div>

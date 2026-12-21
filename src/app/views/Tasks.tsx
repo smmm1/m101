@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CircleAlert, CircleCheck, Clock, Loader, Plus, Trash2 } from 'lucide-react';
+import { CalendarCheck, CircleAlert, CircleCheck, ClipboardList, Clock, Loader, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
-import { Badge, Button, Dialog, Field, Input, PageHeader, Select, Spinner } from '../ui';
+import { Badge, Button, Dialog, EmptyState, Field, FilterTabs, HEADING_CLASS, Input, PageHeader, SearchField, Select, Spinner, Stat, StatRow } from '../ui';
 import { formatDate } from '../format';
 import { TASK_TYPES, type AnnualTask, type BusinessRecord, type TaskStatus } from '../types';
 
@@ -26,6 +26,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
   const today = useMemo(() => {
     const local = new Date(Date.now() + 7 * 3600_000);
     return Date.parse(`${local.toISOString().slice(0, 10)}T00:00:00+07:00`);
@@ -73,7 +74,9 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
   const donePercent = all.length ? Math.round((doneCount / all.length) * 100) : 0;
 
   const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
     const list = all.filter((t) => {
+      if (q && !t.businessName.toLowerCase().includes(q) && !t.taskName.toLowerCase().includes(q)) return false;
       if (filter === 'all') return true;
       if (filter === 'overdue') return t.status !== 'completed' && !!t.dueDate && daysUntil(t.dueDate, today) < 0;
       if (filter === 'week') return t.status !== 'completed' && !!t.dueDate && daysUntil(t.dueDate, today) >= 0 && daysUntil(t.dueDate, today) <= 7;
@@ -84,7 +87,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
       if ((a.status === 'completed') !== (b.status === 'completed')) return a.status === 'completed' ? 1 : -1;
       return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
     });
-  }, [all, filter, today]);
+  }, [all, filter, query, today]);
 
   const filters: { id: Filter; label: string }[] = [
     { id: 'all', label: 'ทั้งหมด' },
@@ -114,29 +117,26 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
 
       {tasks && (
         <>
-          <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 lg:grid-cols-4">
-            <Figure label="เกินกำหนด" value={overdueCount} tone={overdueCount ? 'text-danger' : undefined} />
-            <Figure label="ภายใน 7 วัน" value={weekCount} />
-            <Figure label="ค้างอยู่" value={open.length} />
-            <Figure label="เสร็จแล้ว" value={`${donePercent}%`} />
-          </div>
+          <StatRow>
+            <Stat label="เกินกำหนด" value={overdueCount} tone={overdueCount ? 'text-danger' : ''} />
+            <Stat label="ภายใน 7 วัน" value={weekCount} />
+            <Stat label="ค้างอยู่" value={open.length} />
+            <Stat label="เสร็จแล้ว" value={`${donePercent}%`} />
+          </StatRow>
 
-          <div className="mb-5 flex flex-wrap gap-5">
-            {filters.map((f) => (
-              <button
-                key={f.id}
-                onClick={() => setFilter(f.id)}
-                aria-pressed={filter === f.id}
-                className={`-mb-px border-b pb-1.5 text-sm transition ${filter === f.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}
-              >
-                {f.label}
-              </button>
-            ))}
+          <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <FilterTabs items={filters} value={filter} onChange={setFilter} />
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder="ค้นหาชื่อกิจการ หรือชื่องาน"
+              className="ml-auto w-full sm:w-72"
+            />
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+              <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
                 <tr>
                   <th className="px-4 py-3 font-normal">กิจการ</th>
                   <th className="px-4 py-3 font-normal">งาน</th>
@@ -194,8 +194,12 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                 })}
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-16 text-center text-sm text-ink-muted">
-                      {all.length === 0 ? 'ยังไม่มีงานในรอบปีนี้' : 'ไม่มีงานในตัวกรองนี้'}
+                    <td colSpan={5}>
+                      <EmptyState
+                        icon={all.length === 0 ? <ClipboardList size={20} /> : <CalendarCheck size={20} />}
+                        title={all.length === 0 ? 'ยังไม่มีงานในรอบปีนี้' : 'ไม่มีงานในตัวกรองนี้'}
+                        hint={all.length === 0 ? (canEdit ? 'กดเพิ่มงานเพื่อเริ่มติดตามกำหนดส่ง' : undefined) : 'ลองเปลี่ยนตัวกรองหรือคำค้นหา'}
+                      />
                     </td>
                   </tr>
                 )}
@@ -217,15 +221,6 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
         />
       )}
     </>
-  );
-}
-
-function Figure({ label, value, tone }: { label: string; value: number | string; tone?: string }) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-xs text-ink-muted">{label}</span>
-      <span className={`tabular mt-1 text-2xl font-light tracking-tight ${tone ?? ''}`}>{typeof value === 'number' ? value.toLocaleString('th-TH') : value}</span>
-    </div>
   );
 }
 

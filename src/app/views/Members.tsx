@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, Plus } from 'lucide-react';
+import { History, KeyRound, Plus, Users } from 'lucide-react';
 import { api, type ActivityEvent, type ManagedUser } from '../api';
-import { Badge, Button, Dialog, Field, Input, PageHeader, Spinner } from '../ui';
+import { Badge, Button, Dialog, EmptyState, Field, FilterTabs, HEADING_CLASS, Input, PageHeader, SearchField, Spinner, Stat, StatRow } from '../ui';
 import { formatDate } from '../format';
 
 type Tab = 'members' | 'activity';
@@ -11,16 +11,15 @@ export function Members() {
   return (
     <>
       <PageHeader title="สมาชิกและกิจกรรม" description="จัดการบัญชีสมาชิกและดูประวัติการใช้งาน (เฉพาะ Owner)" />
-      <div className="mb-6 flex gap-6">
-        {(['members', 'activity'] as Tab[]).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`-mb-px border-b pb-1.5 text-sm transition ${tab === t ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}
-          >
-            {t === 'members' ? 'สมาชิก' : 'กิจกรรม'}
-          </button>
-        ))}
+      <div className="mb-6">
+        <FilterTabs<Tab>
+          items={[
+            { id: 'members', label: 'สมาชิก' },
+            { id: 'activity', label: 'กิจกรรม' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
       </div>
       {tab === 'members' ? <MemberList /> : <ActivityList />}
     </>
@@ -53,13 +52,15 @@ function MemberList() {
 
   return (
     <>
-      <div className="mb-8 grid grid-cols-3 gap-x-6 border-y border-line py-4">
-        <div className="flex flex-col"><span className="text-xs text-ink-muted">สมาชิกทั้งหมด</span><span className="tabular mt-1 text-2xl font-light">{all.length}</span></div>
-        <div className="flex flex-col"><span className="text-xs text-ink-muted">ใช้งานอยู่</span><span className="tabular mt-1 text-2xl font-light">{activeCount}</span></div>
-        <div className="flex flex-col"><span className="text-xs text-ink-muted">ถูกระงับ</span><span className="tabular mt-1 text-2xl font-light">{all.length - activeCount}</span></div>
+      <div className="mb-8">
+        <StatRow>
+          <Stat label="สมาชิกทั้งหมด" value={all.length} />
+          <Stat label="ใช้งานอยู่" value={activeCount} />
+          <Stat label="ถูกระงับ" value={all.length - activeCount} />
+        </StatRow>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาชื่อผู้ใช้หรือชื่อที่แสดง" className="w-full sm:w-72" />
+        <SearchField value={query} onChange={setQuery} placeholder="ค้นหาชื่อผู้ใช้หรือชื่อที่แสดง" className="w-full sm:w-72" />
         <Button variant="primary" onClick={() => setCreating(true)} className="ml-auto">
           <Plus size={16} /> เพิ่มสมาชิก
         </Button>
@@ -69,7 +70,7 @@ function MemberList() {
       {users && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+            <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
               <tr>
                 <th className="px-4 py-3 font-normal">ชื่อผู้ใช้</th>
                 <th className="px-4 py-3 font-normal">ชื่อที่แสดง</th>
@@ -95,13 +96,24 @@ function MemberList() {
                   </td>
                   <td className="px-4 py-3">
                     {u.role !== 'admin' && (
-                      <button onClick={() => setEditing(u)} className="text-ink-muted hover:text-ink" aria-label="แก้ไข">
+                      <button onClick={() => setEditing(u)} className="text-ink-muted hover:text-ink" aria-label="แก้ไข" title="แก้ไข">
                         <KeyRound size={16} />
                       </button>
                     )}
                   </td>
                 </tr>
               ))}
+              {visibleUsers.length === 0 && (
+                <tr>
+                  <td colSpan={6}>
+                    <EmptyState
+                      icon={<Users size={20} />}
+                      title={query.trim() ? 'ไม่พบสมาชิกที่ตรงกับคำค้น' : 'ยังไม่มีสมาชิก'}
+                      hint={query.trim() ? 'ลองค้นหาด้วยคำอื่น' : 'กดเพิ่มสมาชิกเพื่อสร้างบัญชีให้ผู้ใช้'}
+                    />
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -256,7 +268,7 @@ function ActivityList() {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-sm">
-        <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+        <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
           <tr>
             <th className="px-4 py-3 font-normal">เวลา</th>
             <th className="px-4 py-3 font-normal">การกระทำ</th>
@@ -275,8 +287,8 @@ function ActivityList() {
           ))}
           {events.length === 0 && (
             <tr>
-              <td colSpan={4} className="px-4 py-12 text-center text-ink-muted">
-                ยังไม่มีกิจกรรม
+              <td colSpan={4}>
+                <EmptyState icon={<History size={20} />} title="ยังไม่มีกิจกรรม" />
               </td>
             </tr>
           )}

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { BadgeCheck, Building2, Store, UserRound, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, Pencil, Plus, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
+import { BadgeCheck, Building2, Store, UserRound, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, Pencil, Plus, Search, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BusinessSummary } from './BusinessSummary';
-import { Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../ui';
+import { Badge, Button, Dialog, EmptyState, FilterTabs, Field, HEADING_CLASS, Input, PageHeader, SearchField, Select, Textarea } from '../ui';
 import { formatDate, isValidTaxId, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
@@ -107,27 +107,29 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
 
       <BusinessSummary records={records} active={filter} onSelect={setFilter} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-5">
-          {filters.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setFilter(f.id)}
-              className={`-mb-px border-b pb-1.5 text-sm transition ${filter === f.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}
-            >
-              {f.label}
-            </button>
-          ))}
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <FilterTabs items={filters} value={filter} onChange={setFilter} />
+        <div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <Select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'all' | BusinessType)}
+            aria-label="กรองตามประเภท"
+            className="!w-44"
+          >
+            <option value="all">ทุกประเภท</option>
+            {(Object.keys(TYPE_LABEL) as BusinessType[]).map((t) => (
+              <option key={t} value={t}>
+                {TYPE_LABEL[t]}
+              </option>
+            ))}
+          </Select>
+          <SearchField
+            value={search}
+            onChange={onSearchChange}
+            placeholder="ค้นหาชื่อกิจการ หรือเลขผู้เสียภาษี"
+            className="w-full sm:w-72"
+          />
         </div>
-        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all' | BusinessType)} className="!w-44">
-          <option value="all">ทุกประเภท</option>
-          {(Object.keys(TYPE_LABEL) as BusinessType[]).map((t) => (
-            <option key={t} value={t}>
-              {TYPE_LABEL[t]}
-            </option>
-          ))}
-        </Select>
-        <Input value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="ค้นหา" className="ml-auto w-full sm:w-64" />
       </div>
 
       {checked.size > 0 && (
@@ -166,7 +168,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
             <col className="w-36" />
             <col className="w-36" />
           </colgroup>
-          <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+          <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
             <tr>
               <th className="w-10 px-4 py-3">
                 <input type="checkbox" aria-label="เลือกทั้งหมด" checked={allVisibleChecked} onChange={toggleAll} className="size-4 accent-[var(--accent)]" />
@@ -211,6 +213,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
               <tr>
                 <td colSpan={7}>
                   <EmptyState
+                    icon={search || filter !== 'all' || typeFilter !== 'all' ? <Search size={20} /> : <Building2 size={20} />}
                     title={search || filter !== 'all' || typeFilter !== 'all' ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : 'ยังไม่มีกิจการในรอบนี้'}
                     hint={search || filter !== 'all' || typeFilter !== 'all' ? 'ลองล้างตัวกรองหรือค้นหาด้วยคำอื่น' : 'กดเพิ่มกิจการ หรือนำเข้าจากไฟล์ Excel'}
                   />
@@ -281,35 +284,29 @@ function DetailDialog({
     setConfirming(false);
     onClose();
   };
-  const actions = (
-          confirming ? (
-            <>
-              <span className="mr-auto self-center text-sm text-danger">ลบรายการนี้ถาวร?</span>
-              <Button variant="ghost" onClick={() => setConfirming(false)}>
-                ยกเลิก
-              </Button>
-              <Button variant="danger" onClick={() => onDelete(record.id)}>
-                ยืนยันการลบ
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="ghost" onClick={() => setConfirming(true)}>
-                <Trash2 size={15} /> ลบ
-              </Button>
-              <Button variant="primary" onClick={() => onEdit(record)}>
-                <Pencil size={15} /> แก้ไข
-              </Button>
-            </>
-          )
+  const actions = confirming ? (
+    <>
+      <span className="mr-auto self-center text-sm text-danger">ลบรายการนี้ถาวร?</span>
+      <Button variant="ghost" onClick={() => setConfirming(false)}>
+        ยกเลิก
+      </Button>
+      <Button variant="danger" onClick={() => onDelete(record.id)}>
+        ยืนยันการลบ
+      </Button>
+    </>
+  ) : (
+    <>
+      <Button variant="ghost" onClick={() => setConfirming(true)}>
+        <Trash2 size={15} /> ลบ
+      </Button>
+      <Button variant="primary" onClick={() => onEdit(record)}>
+        <Pencil size={15} /> แก้ไข
+      </Button>
+    </>
   );
 
   return (
-    <Dialog
-      open
-      title={record.companyName || 'ไม่มีชื่อ'}
-      onClose={close}
-    >
+    <Dialog open title={record.companyName || 'ไม่มีชื่อ'} onClose={close} width="max-w-lg">
       <div className="text-sm">
         <div className="mb-6 flex flex-wrap items-center justify-end gap-2 border-b border-line pb-5">{actions}</div>
         <div className="mb-8 flex flex-wrap items-center gap-2">
@@ -318,7 +315,7 @@ function DetailDialog({
           {record.isVerifiedDbd ? <Badge tone="success">ยืนยัน DBD แล้ว</Badge> : <Badge tone="warn">ยังไม่ยืนยัน DBD</Badge>}
         </div>
 
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">ข้อมูลกิจการ</h3>
+        <h3 className={`mb-3 ${HEADING_CLASS}`}>ข้อมูลกิจการ</h3>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
           <Item label="ลำดับ" value={record.sequenceNo} icon={<Hash size={15} />} />
           <Item label="ประเภท" value={TYPE_LABEL[record.type]} icon={<Building2 size={15} />} />
@@ -328,7 +325,7 @@ function DetailDialog({
           <Item label="หมายเหตุ" value={record.remark} icon={<StickyNote size={15} />} wide />
         </dl>
 
-        <h3 className="mb-3 mt-6 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+        <h3 className={`mb-3 mt-6 flex items-center gap-2 ${HEADING_CLASS}`}>
           ข้อมูลเข้าระบบ
           {!record.password || !record.eFilingCode || !record.ssoCode ? (
             <span className="flex items-center gap-1 normal-case tracking-normal text-warn">

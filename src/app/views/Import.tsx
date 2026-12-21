@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Button, Field, PageHeader, Select } from '../ui';
+import { FileSpreadsheet, Upload } from 'lucide-react';
+import { Button, Field, HEADING_CLASS, PageHeader, Select, Stat, StatRow } from '../ui';
 import { IMPORT_FIELDS, buildRecords, parseSheet, readWorkbook, type WorkbookData, type ColumnMap, type ImportKey, type ParsedSheet } from '../excel';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord } from '../types';
 
@@ -105,6 +106,9 @@ export function Import({ records, year, onApply }: Props) {
           }}
           className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center transition hover:border-ink/40"
         >
+          <span className="mb-1 grid size-12 place-items-center rounded-2xl bg-surface-muted text-ink-muted transition group-hover:text-ink" aria-hidden>
+            {fileName ? <FileSpreadsheet size={20} /> : <Upload size={20} />}
+          </span>
           <span className="text-sm font-medium">{fileName ? fileName : 'ลากไฟล์มาวางที่นี่ หรือกดเพื่อเลือก'}</span>
           <span className="text-xs text-ink-muted">รองรับ .xlsx และ .csv</span>
           <input
@@ -123,7 +127,7 @@ export function Import({ records, year, onApply }: Props) {
       {wb && sheet && (
         <>
           <section className="mb-10 border-t border-line pt-6">
-            <h2 className="mb-4 text-sm font-medium">ตรวจการจับคู่คอลัมน์</h2>
+            <h2 className={`mb-4 ${HEADING_CLASS}`}>ตรวจการจับคู่คอลัมน์</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="ชีต">
                 <Select value={sheetName} onChange={(e) => loadSheet(wb, e.target.value)}>
@@ -167,12 +171,14 @@ export function Import({ records, year, onApply }: Props) {
 
           {preview && (
             <section className="mb-10 border-t border-line pt-6">
-              <h2 className="mb-4 text-sm font-medium">ตรวจทานก่อนนำเข้า</h2>
-              <div className="mb-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 sm:grid-cols-4">
-                <Figure label="อ่านได้" value={preview.records.length} />
-                <Figure label="ใหม่" value={fresh.length} />
-                <Figure label="ซ้ำกับที่มี" value={conflicts.length} />
-                <Figure label="ข้ามไป" value={preview.errors.length} tone={preview.errors.length ? 'text-danger' : undefined} />
+              <h2 className={`mb-4 ${HEADING_CLASS}`}>ตรวจทานก่อนนำเข้า</h2>
+              <div className="mb-6">
+                <StatRow>
+                  <Stat label="อ่านได้" value={preview.records.length.toLocaleString('th-TH')} />
+                  <Stat label="ใหม่" value={fresh.length.toLocaleString('th-TH')} />
+                  <Stat label="ซ้ำกับที่มี" value={conflicts.length.toLocaleString('th-TH')} />
+                  <Stat label="ข้ามไป" value={preview.errors.length.toLocaleString('th-TH')} tone={preview.errors.length ? 'text-danger' : ''} />
+                </StatRow>
               </div>
 
               {conflicts.length > 0 && (
@@ -186,7 +192,7 @@ export function Import({ records, year, onApply }: Props) {
 
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-sm">
-                  <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+                  <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
                     <tr>
                       <th className="px-3 py-2 font-normal">ชื่อกิจการ</th>
                       <th className="px-3 py-2 font-normal">เลขผู้เสียภาษี</th>
@@ -231,15 +237,6 @@ export function Import({ records, year, onApply }: Props) {
         </>
       )}
     </>
-  );
-}
-
-function Figure({ label, value, tone }: { label: string; value: number; tone?: string }) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-xs text-ink-muted">{label}</span>
-      <span className={`tabular mt-1 text-2xl font-light tracking-tight ${tone ?? ''}`}>{value.toLocaleString('th-TH')}</span>
-    </div>
   );
 }
 
