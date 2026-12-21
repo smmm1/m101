@@ -186,7 +186,7 @@ export function Import({ records, year, onApply }: Props) {
 
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-sm">
-                  <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+                  <thead className="text-left text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted/80">
                     <tr>
                       <th className="px-3 py-2 font-normal">ชื่อกิจการ</th>
                       <th className="px-3 py-2 font-normal">เลขผู้เสียภาษี</th>

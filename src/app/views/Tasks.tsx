@@ -136,7 +136,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+              <thead className="text-left text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted/80">
                 <tr>
                   <th className="px-4 py-3 font-normal">กิจการ</th>
                   <th className="px-4 py-3 font-normal">งาน</th>

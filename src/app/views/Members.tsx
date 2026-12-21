@@ -69,7 +69,7 @@ function MemberList() {
       {users && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+            <thead className="text-left text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted/80">
               <tr>
                 <th className="px-4 py-3 font-normal">ชื่อผู้ใช้</th>
                 <th className="px-4 py-3 font-normal">ชื่อที่แสดง</th>
@@ -256,7 +256,7 @@ function ActivityList() {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-sm">
-        <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+        <thead className="text-left text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted/80">
           <tr>
             <th className="px-4 py-3 font-normal">เวลา</th>
             <th className="px-4 py-3 font-normal">การกระทำ</th>

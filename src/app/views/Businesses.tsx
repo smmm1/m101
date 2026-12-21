@@ -166,7 +166,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
             <col className="w-36" />
             <col className="w-36" />
           </colgroup>
-          <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+          <thead className="text-left text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted/80">
             <tr>
               <th className="w-10 px-4 py-3">
                 <input type="checkbox" aria-label="เลือกทั้งหมด" checked={allVisibleChecked} onChange={toggleAll} className="size-4 accent-[var(--accent)]" />
@@ -318,7 +318,7 @@ function DetailDialog({
           {record.isVerifiedDbd ? <Badge tone="success">ยืนยัน DBD แล้ว</Badge> : <Badge tone="warn">ยังไม่ยืนยัน DBD</Badge>}
         </div>
 
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">ข้อมูลกิจการ</h3>
+        <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted/80">ข้อมูลกิจการ</h3>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
           <Item label="ลำดับ" value={record.sequenceNo} icon={<Hash size={15} />} />
           <Item label="ประเภท" value={TYPE_LABEL[record.type]} icon={<Building2 size={15} />} />
@@ -328,7 +328,7 @@ function DetailDialog({
           <Item label="หมายเหตุ" value={record.remark} icon={<StickyNote size={15} />} wide />
         </dl>
 
-        <h3 className="mb-3 mt-6 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+        <h3 className="mb-3 mt-6 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted/80">
           ข้อมูลเข้าระบบ
           {!record.password || !record.eFilingCode || !record.ssoCode ? (
             <span className="flex items-center gap-1 normal-case tracking-normal text-warn">
