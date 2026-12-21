@@ -166,7 +166,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
             <col className="w-36" />
             <col className="w-36" />
           </colgroup>
-          <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+          <thead className="text-left text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted/80">
             <tr>
               <th className="w-10 px-4 py-3">
                 <input type="checkbox" aria-label="เลือกทั้งหมด" checked={allVisibleChecked} onChange={toggleAll} className="size-4 accent-[var(--accent)]" />
@@ -184,7 +184,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
               <tr
                 key={r.id}
                 onClick={() => setSelectedId(r.id)}
-                className="cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70"
+                className="cursor-pointer border-b border-line/60 transition-colors duration-200 last:border-0 hover:bg-surface-muted/50"
               >
                 <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   <input
