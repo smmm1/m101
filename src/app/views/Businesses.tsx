@@ -131,7 +131,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
       </div>
 
       {checked.size > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-accent-soft px-4 py-2.5 text-sm">
+        <div role="region" aria-label="การจัดการรายการที่เลือก" className="fixed bottom-6 left-1/2 z-30 flex w-[min(640px,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm shadow-lg">
           <span>เลือกไว้ {checked.size} รายการ</span>
           <div className="ml-auto flex gap-2">
             <Button variant="ghost" onClick={() => setChecked(new Set())}>
