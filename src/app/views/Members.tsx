@@ -84,7 +84,7 @@ function MemberList() {
               {visibleUsers.map((u) => (
                 <tr key={u.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
                   <td className="px-4 py-3 font-mono text-xs">{u.username}</td>
-                  <td className="px-4 py-3">{u.display_name || '—'}</td>
+                  <td className="truncate px-4 py-3" title={u.display_name || undefined}>{u.display_name || '—'}</td>
                   <td className="px-4 py-3">{u.role === 'admin' ? 'Owner' : 'สมาชิก'}</td>
                   <td className="px-4 py-3">
                     <Badge tone={u.account_status === 'active' ? 'success' : 'danger'}>
