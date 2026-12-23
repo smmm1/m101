@@ -249,3 +249,22 @@ export function Spinner({ label }: { label?: string }) {
     </div>
   );
 }
+
+/** Reads a saved view state object from localStorage. Returns null if missing, unreadable or not an object. */
+export function loadStoredState(key: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves a view state object to localStorage. Storage errors (private mode, quota) are ignored. */
+export function saveStoredState(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* ignore */
+  }
+}

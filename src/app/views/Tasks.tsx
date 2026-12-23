@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarCheck, CircleAlert, CircleCheck, ClipboardList, Clock, Loader, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
-import { Badge, Button, Dialog, EmptyState, Field, FilterTabs, HEADING_CLASS, Input, PageHeader, SearchField, Select, Spinner, Stat, StatRow } from '../ui';
+import { Badge, Button, Dialog, EmptyState, Field, FilterTabs, HEADING_CLASS, Input, loadStoredState, PageHeader, saveStoredState, SearchField, Select, Spinner, Stat, StatRow } from '../ui';
 import { formatDate } from '../format';
 import { TASK_TYPES, type AnnualTask, type BusinessRecord, type TaskStatus } from '../types';
 
@@ -12,6 +12,10 @@ const STATUS_OPTIONS: { id: TaskStatus; label: string; dot: string; icon: typeof
 ];
 
 type Filter = 'all' | 'overdue' | 'week' | TaskStatus;
+
+/** localStorage key for the remembered Tasks filter and search. */
+const TASKS_FILTERS_KEY = 'm101.filters.tasks';
+const FILTER_IDS: Filter[] = ['all', 'overdue', 'week', 'pending', 'in_progress', 'completed'];
 
 const DAY = 86_400_000;
 
@@ -25,8 +29,12 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
   const [tasks, setTasks] = useState<AnnualTask[] | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
-  const [filter, setFilter] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
+  const [stored] = useState(() => loadStoredState(TASKS_FILTERS_KEY));
+  const [filter, setFilter] = useState<Filter>(() => (FILTER_IDS as unknown[]).includes(stored?.filter) ? (stored?.filter as Filter) : 'all');
+  const [query, setQuery] = useState(() => (typeof stored?.query === 'string' ? stored.query : ''));
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkResult, setBulkResult] = useState('');
   const today = useMemo(() => {
     const local = new Date(Date.now() + 7 * 3600_000);
     return Date.parse(`${local.toISOString().slice(0, 10)}T00:00:00+07:00`);
@@ -47,6 +55,16 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
     load();
   }, [load]);
 
+  useEffect(() => {
+    saveStoredState(TASKS_FILTERS_KEY, { filter, query });
+  }, [filter, query]);
+
+  // A selection only applies to the rows the user picked under the current filter and search.
+  useEffect(() => {
+    setSelected(new Set());
+    setBulkResult('');
+  }, [filter, query]);
+
   const changeStatus = async (task: AnnualTask, status: TaskStatus) => {
     setTasks((list) => list?.map((t) => (t.id === task.id ? { ...t, status } : t)) ?? list);
     try {
@@ -57,9 +75,44 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
     }
   };
 
+  // Applies one status to each selected task using the same update call as the row select.
+  // Failed rows stay selected so the user can retry them.
+  const bulkChange = async (status: TaskStatus) => {
+    const targets = all.filter((t) => selected.has(t.id));
+    if (targets.length === 0) return;
+    setBulkBusy(true);
+    setBulkResult('');
+    const failed = new Set<string>();
+    for (const task of targets) {
+      try {
+        await api.updateTask(task.id, { businessName: task.businessName, taskCode: task.taskCode, taskName: task.taskName, status, dueDate: task.dueDate, note: task.note });
+      } catch {
+        failed.add(task.id);
+      }
+    }
+    const ok = targets.length - failed.size;
+    setBulkResult(`เปลี่ยนสถานะสำเร็จ ${ok} จาก ${targets.length} รายการ${failed.size ? ` · ไม่สำเร็จ ${failed.size} รายการ` : ''}`);
+    setSelected(failed);
+    setBulkBusy(false);
+    load();
+  };
+
+  const toggleSelected = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
   const remove = async (task: AnnualTask) => {
     try {
       await api.deleteTask(task.id);
+      setSelected((s) => {
+        const next = new Set(s);
+        next.delete(task.id);
+        return next;
+      });
       setTasks((list) => list?.filter((t) => t.id !== task.id) ?? list);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ลบไม่สำเร็จ');
@@ -88,6 +141,9 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
       return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
     });
   }, [all, filter, query, today]);
+
+  const allVisibleSelected = visible.length > 0 && visible.every((t) => selected.has(t.id));
+  const toggleAllVisible = () => setSelected(allVisibleSelected ? new Set() : new Set(visible.map((t) => t.id)));
 
   const filters: { id: Filter; label: string }[] = [
     { id: 'all', label: 'ทั้งหมด' },
@@ -134,10 +190,48 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
             />
           </div>
 
+          {bulkResult && (
+            <p className="mb-3 text-sm text-ink-muted" role="status">
+              {bulkResult}
+            </p>
+          )}
+
+          {canEdit && selected.size > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-accent-soft px-4 py-2.5 text-sm">
+              <span>เลือกไว้ {selected.size} รายการ</span>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <Select
+                  aria-label="เปลี่ยนสถานะที่เลือก"
+                  value=""
+                  disabled={bulkBusy}
+                  onChange={(e) => e.target.value && bulkChange(e.target.value as TaskStatus)}
+                  className="!w-44 py-1.5 text-sm"
+                >
+                  <option value="" disabled>
+                    เปลี่ยนสถานะที่เลือก…
+                  </option>
+                  {STATUS_OPTIONS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </Select>
+                <Button variant="ghost" onClick={() => setSelected(new Set())} disabled={bulkBusy}>
+                  ยกเลิกการเลือก
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-sm"><colgroup><col /><col /><col className="w-40" /><col className="w-44" /><col className="w-12" /></colgroup>
+            <table className="w-full table-fixed text-sm"><colgroup><col className="w-10" /><col /><col /><col className="w-40" /><col className="w-44" /><col className="w-12" /></colgroup>
               <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
                 <tr>
+                  <th className="w-10 px-4 py-3">
+                    {canEdit && (
+                      <input type="checkbox" aria-label="เลือกทั้งหมดที่แสดง" checked={allVisibleSelected} onChange={toggleAllVisible} className="size-4 accent-[var(--accent)]" />
+                    )}
+                  </th>
                   <th className="px-4 py-3 font-normal">กิจการ</th>
                   <th className="px-4 py-3 font-normal">งาน</th>
                   <th className="px-4 py-3 font-normal">กำหนดส่ง</th>
@@ -152,6 +246,17 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                   const soon = t.status !== 'completed' && days !== null && days >= 0 && days <= 7;
                   return (
                     <tr key={t.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
+                      <td className="px-4 py-3.5">
+                        {canEdit && (
+                          <input
+                            type="checkbox"
+                            aria-label={`เลือกงาน ${t.taskName} ของ ${t.businessName}`}
+                            checked={selected.has(t.id)}
+                            onChange={() => toggleSelected(t.id)}
+                            className="size-4 accent-[var(--accent)]"
+                          />
+                        )}
+                      </td>
                       <td className="px-4 py-3.5 font-medium">{t.businessName}</td>
                       <td className="px-4 py-3.5">{t.taskName}</td>
                       <td className="px-4 py-3.5">
@@ -194,7 +299,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                 })}
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={5}>
+                    <td colSpan={6}>
                       <EmptyState
                         icon={all.length === 0 ? <ClipboardList size={20} /> : <CalendarCheck size={20} />}
                         title={all.length === 0 ? 'ยังไม่มีงานในรอบปีนี้' : 'ไม่มีงานในตัวกรองนี้'}

@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
-import { BadgeCheck, Building2, Store, UserRound, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, Pencil, Plus, Search, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { BadgeCheck, Building2, Download, Store, UserRound, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, Pencil, Plus, Search, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BusinessSummary } from './BusinessSummary';
-import { Badge, Button, Dialog, EmptyState, FilterTabs, Field, HEADING_CLASS, Input, PageHeader, SearchField, Select, Textarea } from '../ui';
+import { Badge, Button, Dialog, EmptyState, FilterTabs, Field, HEADING_CLASS, Input, loadStoredState, PageHeader, saveStoredState, SearchField, Select, Textarea } from '../ui';
+import { exportRecords } from '../excel';
 import { formatDate, isValidTaxId, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
@@ -30,13 +31,21 @@ interface Props {
   search: string;
   onSearchChange: (value: string) => void;
   onChange: (next: BusinessRecord[]) => void;
+  /** Bumped by the parent (N shortcut) to open the add-business dialog. */
+  newSignal?: number;
 }
 
 type Filter = 'all' | BusinessStatus;
 
-export function Businesses({ records, year, search, onSearchChange, onChange }: Props) {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [typeFilter, setTypeFilter] = useState<'all' | BusinessType>('all');
+/** localStorage key for the remembered Businesses filters and search. */
+export const BUSINESS_FILTERS_KEY = 'm101.filters.businesses';
+const FILTER_IDS: Filter[] = ['all', 'pending', 'in_progress', 'completed'];
+const TYPE_IDS: ('all' | BusinessType)[] = ['all', 'company', 'partnership', 'individual'];
+
+export function Businesses({ records, year, search, onSearchChange, onChange, newSignal = 0 }: Props) {
+  const [stored] = useState(() => loadStoredState(BUSINESS_FILTERS_KEY));
+  const [filter, setFilter] = useState<Filter>(() => (FILTER_IDS as unknown[]).includes(stored?.filter) ? (stored?.filter as Filter) : 'all');
+  const [typeFilter, setTypeFilter] = useState<'all' | BusinessType>(() => (TYPE_IDS as unknown[]).includes(stored?.typeFilter) ? (stored?.typeFilter as 'all' | BusinessType) : 'all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<BusinessRecord | 'new' | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -50,6 +59,15 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
       .filter((r) => !q || r.companyName.toLowerCase().includes(q) || r.taxId.includes(q) || r.sequenceNo.includes(q))
       .sort((a, b) => a.sequenceNo.localeCompare(b.sequenceNo, 'th', { numeric: true }) || a.companyName.localeCompare(b.companyName, 'th'));
   }, [records, filter, typeFilter, search]);
+
+  useEffect(() => {
+    saveStoredState(BUSINESS_FILTERS_KEY, { filter, typeFilter, search });
+  }, [filter, typeFilter, search]);
+
+  // N shortcut: open the same add dialog as the button. Skips the initial mount (signal 0).
+  useEffect(() => {
+    if (newSignal > 0) setEditing('new');
+  }, [newSignal]);
 
   const selected = selectedId ? records.find((r) => r.id === selectedId) ?? null : null;
 
@@ -110,6 +128,9 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <FilterTabs items={filters} value={filter} onChange={setFilter} />
         <div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <Button variant="ghost" onClick={() => exportRecords(visible, year)} disabled={visible.length === 0} title="ส่งออกเฉพาะรายการที่แสดงอยู่ตามตัวกรองและคำค้นหา">
+            <Download size={15} /> ส่งออก Excel ตามตัวกรอง
+          </Button>
           <Select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'all' | BusinessType)}

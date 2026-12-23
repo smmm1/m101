@@ -161,6 +161,24 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
         </section>
 
         <section className="border-t border-line pt-6 lg:col-span-2">
+          <h2 className={`mb-4 ${HEADING_CLASS}`}>ปุ่มลัดแป้นพิมพ์</h2>
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            {[
+              ['Ctrl K', 'ค้นหากิจการ'],
+              ['/', 'ไปที่ช่องค้นหาของหน้านี้'],
+              ['N', 'เพิ่มกิจการ (ในทะเบียนกิจการ)'],
+              ['Ctrl Z', 'ย้อนกลับ'],
+            ].map(([key, text]) => (
+              <div key={key} className="flex items-center gap-3">
+                <dt><kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-mono text-xs">{key}</kbd></dt>
+                <dd className="text-ink-muted">{text}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-ink-muted">ปุ่มลัด / และ N ไม่ทำงานขณะพิมพ์ในช่องข้อมูลหรือเปิดหน้าต่างอยู่</p>
+        </section>
+
+        <section className="border-t border-line pt-6 lg:col-span-2">
           <h2 className={`mb-4 ${HEADING_CLASS}`}>ส่งออกและสำรองข้อมูล</h2>
           <p className="mt-1 text-sm text-ink-muted">ไฟล์สำรองและไฟล์ Excel มีรหัสผ่านและรหัส e-Filing ในรูปแบบข้อความธรรมดา เก็บไว้ในที่ปลอดภัย</p>
           <div className="mt-4 flex flex-wrap gap-2">

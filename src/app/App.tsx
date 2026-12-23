@@ -15,14 +15,14 @@ import {
   Users,
 } from 'lucide-react';
 import { api, ApiError } from './api';
-import { Badge, BrandMark, Button, Dialog, Field, Input, Spinner } from './ui';
+import { Badge, BrandMark, Button, Dialog, Field, Input, loadStoredState, Spinner } from './ui';
 import { fiscalYearLabel } from './format';
 import type { BusinessRecord, DirectoryData, SessionUser } from './types';
 import { Login } from './Login';
 import { normalizeDirectory } from './normalize';
 import { Bootstrap } from './Bootstrap';
 import { Dashboard } from './views/Dashboard';
-import { Businesses } from './views/Businesses';
+import { Businesses, BUSINESS_FILTERS_KEY } from './views/Businesses';
 import { Tasks } from './views/Tasks';
 import { Import } from './views/Import';
 import { Members } from './views/Members';
@@ -57,7 +57,11 @@ export default function App() {
   const [loadError, setLoadError] = useState('');
   const [year, setYear] = useState('');
   const [route, setRoute] = useState<Route>('dashboard');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => {
+    const saved = loadStoredState(BUSINESS_FILTERS_KEY)?.search;
+    return typeof saved === 'string' ? saved : '';
+  });
+  const [newSignal, setNewSignal] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [saveError, setSaveError] = useState('');
@@ -197,11 +201,25 @@ export default function App() {
         if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
         event.preventDefault();
         undo();
+      } else if (!mod && !event.altKey && (event.key === '/' || event.key.toLowerCase() === 'n')) {
+        // Single-key shortcuts: ignored while typing or while a dialog is open.
+        const target = event.target as HTMLElement | null;
+        if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
+        if (document.querySelector('[role="dialog"]')) return;
+        if (event.key === '/') {
+          const pageSearch = route === 'businesses' ? searchRef.current : route === 'tasks' ? document.querySelector<HTMLInputElement>('main input[type="search"]') : null;
+          if (!pageSearch) return;
+          event.preventDefault();
+          pageSearch.focus();
+        } else if (route === 'businesses') {
+          event.preventDefault();
+          setNewSignal((n) => n + 1);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [undo]);
+  }, [undo, route]);
 
   useEffect(() => {
     if (!notice) return;
@@ -451,7 +469,7 @@ export default function App() {
             <Dashboard records={records} year={year} displayName={user.displayName || user.username} onNavigate={setRoute} />
           )}
           {data && route === 'businesses' && (
-            <Businesses records={records} year={year} search={search} onSearchChange={setSearch} onChange={setRecords} />
+            <Businesses records={records} year={year} search={search} onSearchChange={setSearch} onChange={setRecords} newSignal={newSignal} />
           )}
           {data && route === 'import' && isOwner && (
             <Import
