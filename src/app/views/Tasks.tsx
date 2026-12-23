@@ -11,6 +11,13 @@ const STATUS_OPTIONS: { id: TaskStatus; label: string; dot: string; icon: typeof
   { id: 'completed', label: 'เสร็จสิ้น', dot: 'bg-ink/25', icon: CircleCheck },
 ];
 
+// Light rainbow tint behind each status icon only; status text stays neutral.
+const STATUS_ICON_TINT: Record<TaskStatus, string> = {
+  pending: 'bg-rb-sky/10 text-rb-sky',
+  in_progress: 'bg-rb-amber/15 text-rb-amber-ink',
+  completed: 'bg-rb-teal/10 text-rb-teal',
+};
+
 type Filter = 'all' | 'overdue' | 'week' | TaskStatus;
 
 const DAY = 86_400_000;
@@ -166,7 +173,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          {(() => { const o = STATUS_OPTIONS.find((x) => x.id === t.status); const Icon = o?.icon ?? Clock; return <Icon size={14} aria-hidden className="shrink-0 text-ink-muted" />; })()}
+                          {(() => { const o = STATUS_OPTIONS.find((x) => x.id === t.status); const Icon = o?.icon ?? Clock; return <span className={`grid size-6 shrink-0 place-items-center rounded-md ${STATUS_ICON_TINT[t.status]}`}><Icon size={14} aria-hidden /></span>; })()}
                           <Select
                             aria-label="สถานะงาน"
                             value={t.status}

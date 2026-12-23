@@ -7,14 +7,22 @@
   --surface: #ffffff;
   --surface-muted: #f4f5f6;
   --line: #e5e7eb;
-  --ink: #0b1f26;
-  --ink-muted: #6b7480;
-  --accent: #0b1f26;
+  --ink: #111827;
+  --ink-muted: #6b7280;
+  --accent: #111827;
   --accent-ink: #ffffff;
   --accent-soft: #f1f3f4;
   --danger: #dc2626;
   --success: #15803d;
   --warn: #b45309;
+  /* Rainbow accents: use at most three hues per screen. */
+  --rb-indigo: #4f46e5;   /* company / admin */
+  --rb-teal: #0d9488;     /* individual / member (dots, icons, fills) */
+  --rb-teal-ink: #0f766e; /* teal for text on white (AA) */
+  --rb-amber: #d97706;    /* partnership, due-soon (dots, bars) */
+  --rb-amber-ink: #b45309;/* amber for text on white (AA) */
+  --rb-rose: #dc2626;     /* overdue only */
+  --rb-sky: #0284c7;      /* info */
 }
 
 .dark {
@@ -46,6 +54,28 @@
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-warn: var(--warn);
+  --color-rb-indigo: var(--rb-indigo);
+  --color-rb-teal: var(--rb-teal);
+  --color-rb-teal-ink: var(--rb-teal-ink);
+  --color-rb-amber: var(--rb-amber);
+  --color-rb-amber-ink: var(--rb-amber-ink);
+  --color-rb-rose: var(--rb-rose);
+  --color-rb-sky: var(--rb-sky);
+}
+
+/* Soft background for the login page: white fading to a faint rainbow tint. */
+.login-bg {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgb(79 70 229 / 0.06), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgb(13 148 136 / 0.06), transparent 55%),
+    linear-gradient(180deg, #ffffff 0%, #fbfbfd 100%);
+}
+
+/* Thin rainbow hairline, used under page headers and the import stepper. */
+.rainbow-hairline {
+  height: 2px;
+  background: linear-gradient(90deg, var(--rb-indigo), var(--rb-sky), var(--rb-teal), var(--rb-amber), var(--rb-rose));
+  opacity: 0.85;
 }
 
 /* ---- Visual effects ---- */

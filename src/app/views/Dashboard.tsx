@@ -1,21 +1,22 @@
 import { useEffect, useState } from 'react';
 import { formatDate } from '../format';
 import { Building2, Store, TriangleAlert, UserRound } from 'lucide-react';
-import { EmptyState, HEADING_CLASS, PageHeader, Stat, StatRow } from '../ui';
+import { EmptyState, HEADING_CLASS, PageHeader } from '../ui';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
 const TYPE_TINT: Record<string, string> = {
-  company: 'border-sky-200 bg-sky-50 text-sky-700',
-  partnership: 'border-amber-200 bg-amber-50 text-amber-700',
-  individual: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  company: 'border-rb-indigo/30 bg-rb-indigo/5 text-rb-indigo',
+  partnership: 'border-rb-amber/30 bg-rb-amber/5 text-rb-amber-ink',
+  individual: 'border-rb-teal/30 bg-rb-teal/5 text-rb-teal-ink',
 };
 
 type Route = 'dashboard' | 'businesses' | 'tasks' | 'settings';
 
+// Status colours stay neutral; the only accent on this screen is the indigo progress bar.
 const STATUS_BAR: Record<BusinessStatus, string> = {
   pending: 'bg-ink-muted/40',
   in_progress: 'bg-ink/70',
-  completed: 'bg-ink',
+  completed: 'bg-rb-indigo',
 };
 
 // Eases from 0 to the target once on mount.
@@ -72,13 +73,34 @@ export function Dashboard({
         }
       />
 
-      <section aria-label="ตัวเลขสรุป" className="flex flex-col gap-y-8">
-        <StatRow>
-          <Stat label="กิจการทั้งหมด" value={<Figure value={total} />} />
-          <Stat label={STATUS_LABEL.pending} value={<Figure value={count('pending')} />} tone="text-ink-muted" />
-          <Stat label={STATUS_LABEL.in_progress} value={<Figure value={count('in_progress')} />} />
-          <Stat label={STATUS_LABEL.completed} value={<><Figure value={completed} /><span className="ml-1.5 text-sm text-ink-muted">{percent}%</span></>} />
-        </StatRow>
+      <section aria-label="ตัวเลขสรุป" className="flex flex-col gap-y-6">
+        <div className="flex flex-col items-center gap-2 py-4 text-center">
+          <p className={HEADING_CLASS}>กิจการทั้งหมด {total.toLocaleString('th-TH')} · เสร็จแล้ว</p>
+          <p className="tabular text-7xl font-light tracking-tight text-ink sm:text-8xl">
+            <Figure value={percent} />
+            <span className="ml-1 text-3xl font-light text-ink-muted">%</span>
+          </p>
+          <p className="text-sm text-ink-muted">
+            เสร็จแล้ว <span className="tabular text-ink">{completed.toLocaleString('th-TH')}</span> จาก <span className="tabular">{total.toLocaleString('th-TH')}</span> กิจการ
+          </p>
+          <div className="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-line" aria-hidden>
+            <div className="h-full rounded-full bg-rb-indigo transition-all duration-700" style={{ width: `${percent}%` }} />
+          </div>
+        </div>
+
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="สถานะ">
+          {statuses.map((s) => (
+            <li key={s.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+              <div className="flex items-center gap-2 text-xs text-ink-muted">
+                <span className={`size-2 rounded-full ${STATUS_BAR[s.id]}`} />
+                {s.label}
+              </div>
+              <span className="tabular text-2xl font-light tracking-tight">
+                <Figure value={s.count} />
+              </span>
+            </li>
+          ))}
+        </ul>
 
         <div>
           <div className="flex h-[3px] w-full overflow-hidden rounded-full bg-line" role="img" aria-label="สัดส่วนสถานะ">
@@ -86,14 +108,6 @@ export function Dashboard({
               s.count ? <span key={s.id} className={STATUS_BAR[s.id]} style={{ width: `${(s.count / total) * 100}%` }} /> : null,
             )}
           </div>
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted">
-            {statuses.map((s) => (
-              <li key={s.id} className="flex items-center gap-2">
-                <span className={`size-1.5 rounded-full ${STATUS_BAR[s.id]}`} />
-                {s.label} <span className="tabular">{s.count.toLocaleString('th-TH')}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -140,14 +154,14 @@ export function Dashboard({
                     <span className="tabular text-ink-muted">{t.count}</span>
                   </div>
                   <div className="h-px w-full bg-line">
-                    <div className="h-px bg-ink transition-all duration-700" style={{ width: `${width}%` }} />
+                    <div className="h-px bg-rb-indigo transition-all duration-700" style={{ width: `${width}%` }} />
                   </div>
                 </li>
               );
             })}
           </ul>
           {incomplete > 0 && (
-            <p className="flex items-center gap-2 pt-2 text-sm text-warn">
+            <p className="flex items-center gap-2 pt-2 text-sm text-rb-amber-ink">
               <TriangleAlert size={15} aria-hidden />
               ข้อมูลเข้าระบบไม่ครบ {incomplete.toLocaleString('th-TH')} รายการ
             </p>

@@ -1,15 +1,22 @@
 import { useMemo, useState } from 'react';
-import { BadgeCheck, Building2, Store, UserRound, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, Pencil, Plus, Search, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
+import { BadgeCheck, Building2, Store, UserRound, CalendarDays, Eye, EyeOff, FileText, Hash, KeyRound, LayoutGrid, List, Pencil, Plus, Search, StickyNote, Trash2, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BusinessSummary } from './BusinessSummary';
 import { Badge, Button, Dialog, EmptyState, FilterTabs, Field, HEADING_CLASS, Input, PageHeader, SearchField, Select, Textarea } from '../ui';
 import { formatDate, isValidTaxId, onlyDigits, randomSecret } from '../format';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord, type BusinessStatus, type BusinessType } from '../types';
 
+// Type colours: indigo = company, amber = partnership, teal = individual (text uses the AA-safe ink shades).
 const TYPE_TEXT: Record<BusinessType, string> = {
-  company: 'text-sky-700',
-  partnership: 'text-amber-700',
-  individual: 'text-emerald-700',
+  company: 'text-rb-indigo',
+  partnership: 'text-rb-amber-ink',
+  individual: 'text-rb-teal-ink',
+};
+
+const TYPE_DOT: Record<BusinessType, string> = {
+  company: 'bg-rb-indigo',
+  partnership: 'bg-rb-amber',
+  individual: 'bg-rb-teal',
 };
 
 const TYPE_ICON: Record<BusinessType, typeof Building2> = {
@@ -41,6 +48,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
   const [editing, setEditing] = useState<BusinessRecord | 'new' | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [bulkConfirm, setBulkConfirm] = useState(false);
+  const [view, setView] = useState<'cards' | 'table'>('cards');
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -110,6 +118,19 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <FilterTabs items={filters} value={filter} onChange={setFilter} />
         <div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <div role="group" aria-label="มุมมองรายการ" className="inline-flex rounded-md border border-line bg-surface p-0.5">
+            {([['cards', LayoutGrid, 'การ์ด'], ['table', List, 'ตาราง']] as const).map(([id, Icon, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setView(id)}
+                aria-pressed={view === id}
+                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs transition ${view === id ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'}`}
+              >
+                <Icon size={14} aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
           <Select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'all' | BusinessType)}
@@ -157,6 +178,50 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
         </div>
       )}
 
+      {view === 'cards' && (
+        <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map((r) => {
+            const Icon = TYPE_ICON[r.type];
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setSelectedId(r.id)}
+                className="card-lift flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 text-left"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className={`inline-flex min-w-0 items-center gap-2 text-xs ${TYPE_TEXT[r.type]}`}>
+                    <span className={`size-2 shrink-0 rounded-full ${TYPE_DOT[r.type]}`} aria-hidden />
+                    <Icon size={14} aria-hidden />
+                    <span className="truncate">{TYPE_LABEL[r.type]}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-ink-muted">#{r.sequenceNo}</span>
+                </div>
+                <span className="truncate font-medium">{r.companyName || '—'}</span>
+                <span className="font-mono text-xs text-ink-muted">{r.taxId || '—'}</span>
+                <div className="mt-auto flex items-center justify-between gap-2 border-t border-line/70 pt-3 text-xs text-ink-muted">
+                  <span className="inline-flex items-center gap-2">
+                    <span className={`size-1.5 rounded-full ${STATUS_DOT[r.status]}`} />
+                    {STATUS_LABEL[r.status]}
+                  </span>
+                  <span className="whitespace-nowrap">แก้ไขล่าสุด {formatDate(r.updatedAt)}</span>
+                </div>
+              </button>
+            );
+          })}
+          {visible.length === 0 && (
+            <div className="col-span-full rounded-xl border border-dashed border-line">
+              <EmptyState
+                icon={search || filter !== 'all' || typeFilter !== 'all' ? <Search size={20} /> : <Building2 size={20} />}
+                title={search || filter !== 'all' || typeFilter !== 'all' ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : 'ยังไม่มีกิจการในรอบนี้'}
+                hint={search || filter !== 'all' || typeFilter !== 'all' ? 'ลองล้างตัวกรองหรือค้นหาด้วยคำอื่น' : 'กดเพิ่มกิจการ หรือนำเข้าจากไฟล์ Excel'}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === 'table' && (
       <div className="overflow-x-auto">
         <table className="w-full table-fixed text-sm">
           <colgroup>
@@ -223,6 +288,7 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
           </tbody>
         </table>
       </div>
+      )}
 
       <DetailDialog
         record={selected}

@@ -85,7 +85,13 @@ function MemberList() {
                 <tr key={u.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
                   <td className="px-4 py-3 font-mono text-xs">{u.username}</td>
                   <td className="truncate px-4 py-3" title={u.display_name || undefined}>{u.display_name || '—'}</td>
-                  <td className="px-4 py-3">{u.role === 'admin' ? 'Owner' : 'สมาชิก'}</td>
+                  <td className="px-4 py-3">
+                    {/* Role colour: admin = indigo, member = teal-mint. */}
+                    <span className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-xs font-medium ${u.role === 'admin' ? 'border-rb-indigo/30 bg-rb-indigo/5 text-rb-indigo' : 'border-rb-teal/30 bg-rb-teal/5 text-rb-teal-ink'}`}>
+                      <span className={`size-1.5 rounded-full ${u.role === 'admin' ? 'bg-rb-indigo' : 'bg-rb-teal'}`} aria-hidden />
+                      {u.role === 'admin' ? 'Owner' : 'สมาชิก'}
+                    </span>
+                  </td>
                   <td className="px-4 py-3">
                     <Badge tone={u.account_status === 'active' ? 'success' : 'danger'}>
                       {u.account_status === 'active' ? 'ใช้งาน' : 'ระงับ'}
