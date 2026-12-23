@@ -16,12 +16,22 @@ type Filter = 'all' | 'overdue' | 'week' | TaskStatus;
 const DAY = 86_400_000;
 
 // Whole days from today to a yyyy-mm-dd date; negative means already past.
-function daysUntil(date: string, today: number): number {
+export function daysUntil(date: string, today: number): number {
   const target = Date.parse(`${date}T00:00:00+07:00`);
   return Math.round((target - today) / DAY);
 }
 
-export function Tasks({ year, businesses, canEdit }: { year: string; businesses: BusinessRecord[]; canEdit: boolean }) {
+export function Tasks({
+  year,
+  businesses,
+  canEdit,
+  onOpenBusiness,
+}: {
+  year: string;
+  businesses: BusinessRecord[];
+  canEdit: boolean;
+  onOpenBusiness?: (businessId: string) => void;
+}) {
   const [tasks, setTasks] = useState<AnnualTask[] | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -152,7 +162,20 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                   const soon = t.status !== 'completed' && days !== null && days >= 0 && days <= 7;
                   return (
                     <tr key={t.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
-                      <td className="px-4 py-3.5 font-medium">{t.businessName}</td>
+                      <td className="px-4 py-3.5 font-medium">
+                        {onOpenBusiness && businesses.some((b) => b.id === t.businessId) ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenBusiness(t.businessId)}
+                            className="max-w-full truncate rounded-sm text-left font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+                            title="เปิดรายละเอียดกิจการ"
+                          >
+                            {t.businessName}
+                          </button>
+                        ) : (
+                          t.businessName
+                        )}
+                      </td>
                       <td className="px-4 py-3.5">{t.taskName}</td>
                       <td className="px-4 py-3.5">
                         <div className="flex flex-col">

@@ -57,6 +57,8 @@ export default function App() {
   const [loadError, setLoadError] = useState('');
   const [year, setYear] = useState('');
   const [route, setRoute] = useState<Route>('dashboard');
+  // Set when another page (Tasks) asks to open one business's detail dialog on the Businesses page.
+  const [focusBusinessId, setFocusBusinessId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -143,6 +145,16 @@ export default function App() {
     update((prev) => ({ ...prev, recordsByYear: snap.recordsByYear, availableYears: snap.availableYears }), false);
     setYear((current) => (snap.availableYears.includes(current) ? current : snap.availableYears[0]));
   }, [update]);
+
+  // Drop the pending detail request once the user leaves the Businesses page, so it does not reopen later.
+  useEffect(() => {
+    if (route !== 'businesses') setFocusBusinessId(null);
+  }, [route]);
+
+  const openBusiness = useCallback((businessId: string) => {
+    setFocusBusinessId(businessId);
+    setRoute('businesses');
+  }, []);
 
   const records = useMemo<BusinessRecord[]>(() => (data && year ? data.recordsByYear[year] || [] : []), [data, year]);
 
@@ -451,7 +463,14 @@ export default function App() {
             <Dashboard records={records} year={year} displayName={user.displayName || user.username} onNavigate={setRoute} />
           )}
           {data && route === 'businesses' && (
-            <Businesses records={records} year={year} search={search} onSearchChange={setSearch} onChange={setRecords} />
+            <Businesses
+              records={records}
+              year={year}
+              search={search}
+              onSearchChange={setSearch}
+              onChange={setRecords}
+              initialSelectedId={focusBusinessId}
+            />
           )}
           {data && route === 'import' && isOwner && (
             <Import
@@ -464,7 +483,7 @@ export default function App() {
               }}
             />
           )}
-          {data && route === 'tasks' && <Tasks year={year} businesses={records} canEdit={isOwner} />}
+          {data && route === 'tasks' && <Tasks year={year} businesses={records} canEdit={isOwner} onOpenBusiness={openBusiness} />}
           {data && route === 'members' && isOwner && <Members />}
           {data && route === 'settings' && (
             <Settings

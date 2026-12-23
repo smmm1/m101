@@ -34,10 +34,17 @@ interface Props {
 
 type Filter = 'all' | BusinessStatus;
 
-export function Businesses({ records, year, search, onSearchChange, onChange }: Props) {
+export function Businesses({
+  records,
+  year,
+  search,
+  onSearchChange,
+  onChange,
+  initialSelectedId = null,
+}: Props & { initialSelectedId?: string | null }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | BusinessType>('all');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [editing, setEditing] = useState<BusinessRecord | 'new' | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [bulkConfirm, setBulkConfirm] = useState(false);
