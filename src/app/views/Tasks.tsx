@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarCheck, CircleAlert, CircleCheck, ClipboardList, Clock, Loader, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
-import { Badge, Button, Dialog, EmptyState, Field, FilterTabs, HEADING_CLASS, Input, PageHeader, SearchField, Select, Spinner, Stat, StatRow } from '../ui';
+import { Badge, Button, Dialog, EmptyState, ErrorNotice, Field, FilterTabs, HEADING_CLASS, Input, PageHeader, SearchField, Select, Spinner, Stat, StatRow } from '../ui';
 import { formatDate } from '../format';
 import { TASK_TYPES, type AnnualTask, type BusinessRecord, type TaskStatus } from '../types';
 
@@ -112,7 +112,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
         }
       />
 
-      {error && <p className="mb-4 text-sm text-danger" role="alert">{error}</p>}
+      {error && <ErrorNotice className="mb-4" message={error} onRetry={load} />}
       {!tasks && !error && <Spinner label="กำลังโหลดงาน…" />}
 
       {tasks && (
@@ -135,12 +135,12 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-sm"><colgroup><col /><col /><col className="w-40" /><col className="w-44" /><col className="w-12" /></colgroup>
+            <table className="w-full table-fixed text-sm"><colgroup><col className="hidden w-[28%] md:table-column" /><col /><col className="hidden w-36 md:table-column" /><col className="w-[150px] md:w-56" /><col className="w-12" /></colgroup>
               <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
                 <tr>
-                  <th className="px-4 py-3 font-normal">กิจการ</th>
+                  <th className="hidden px-4 py-3 font-normal md:table-cell">กิจการ</th>
                   <th className="px-4 py-3 font-normal">งาน</th>
-                  <th className="px-4 py-3 font-normal">กำหนดส่ง</th>
+                  <th className="hidden px-4 py-3 font-normal md:table-cell">กำหนดส่ง</th>
                   <th className="px-4 py-3 font-normal">สถานะ</th>
                   <th className="w-12 px-4 py-3" />
                 </tr>
@@ -152,9 +152,9 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                   const soon = t.status !== 'completed' && days !== null && days >= 0 && days <= 7;
                   return (
                     <tr key={t.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
-                      <td className="px-4 py-3.5 font-medium">{t.businessName}</td>
-                      <td className="px-4 py-3.5">{t.taskName}</td>
-                      <td className="px-4 py-3.5">
+                      <td className="hidden truncate px-4 py-3.5 font-medium md:table-cell" title={t.businessName || undefined}>{t.businessName}</td>
+                      <td className="truncate px-4 py-3.5" title={t.taskName || undefined}>{t.taskName}</td>
+                      <td className="hidden px-4 py-3.5 md:table-cell">
                         <div className="flex flex-col">
                           <span className={`inline-flex items-center gap-1.5 ${overdue ? 'text-danger' : 'text-ink'}`}>{overdue && <CircleAlert size={14} aria-hidden />}{t.dueDate ? formatDate(t.dueDate) : '—'}</span>
                           {days !== null && t.status !== 'completed' && (
@@ -172,7 +172,7 @@ export function Tasks({ year, businesses, canEdit }: { year: string; businesses:
                             value={t.status}
                             disabled={!canEdit}
                             onChange={(e) => changeStatus(t, e.target.value as TaskStatus)}
-                            className="!w-44 border-transparent bg-transparent py-1 pl-1 text-sm"
+                            className="!w-24 border-transparent bg-transparent py-1 pl-1 text-sm md:!w-40"
                           >
                             {STATUS_OPTIONS.map((s) => (
                               <option key={s.id} value={s.id}>

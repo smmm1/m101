@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { History, KeyRound, Plus, Users } from 'lucide-react';
 import { api, type ActivityEvent, type ManagedUser } from '../api';
-import { Badge, Button, Dialog, EmptyState, Field, FilterTabs, HEADING_CLASS, Input, PageHeader, SearchField, Spinner, Stat, StatRow } from '../ui';
+import { Badge, Button, Dialog, EmptyState, ErrorNotice, Field, FilterTabs, HEADING_CLASS, Input, PageHeader, SearchField, Spinner, Stat, StatRow } from '../ui';
 import { formatDate } from '../format';
 
 type Tab = 'members' | 'activity';
@@ -65,33 +65,33 @@ function MemberList() {
           <Plus size={16} /> เพิ่มสมาชิก
         </Button>
       </div>
-      {error && <p className="mb-3 text-sm text-danger" role="alert">{error}</p>}
-      {!users && !error && <Spinner label="กำลังโหลด…" />}
+      {error && <ErrorNotice className="mb-3" message={error} onRetry={load} />}
+      {!users && !error && <Spinner label="กำลังโหลดสมาชิก…" />}
       {users && (
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed text-sm"><colgroup><col className="w-44" /><col /><col className="w-32" /><col className="w-32" /><col className="w-40" /><col className="w-12" /></colgroup>
+          <table className="w-full table-fixed text-sm"><colgroup><col className="hidden w-44 md:table-column" /><col /><col className="hidden w-32 md:table-column" /><col className="w-28 md:w-32" /><col className="hidden w-40 md:table-column" /><col className="w-12" /></colgroup>
             <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
               <tr>
-                <th className="px-4 py-3 font-normal">ชื่อผู้ใช้</th>
+                <th className="hidden px-4 py-3 font-normal md:table-cell">ชื่อผู้ใช้</th>
                 <th className="px-4 py-3 font-normal">ชื่อที่แสดง</th>
-                <th className="px-4 py-3 font-normal">บทบาท</th>
+                <th className="hidden px-4 py-3 font-normal md:table-cell">บทบาท</th>
                 <th className="px-4 py-3 font-normal">สถานะ</th>
-                <th className="px-4 py-3 font-normal">เข้าระบบได้</th>
+                <th className="hidden px-4 py-3 font-normal md:table-cell">เข้าระบบได้</th>
                 <th className="w-12 px-4 py-3" />
               </tr>
             </thead>
             <tbody>
               {visibleUsers.map((u) => (
                 <tr key={u.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
-                  <td className="px-4 py-3 font-mono text-xs">{u.username}</td>
+                  <td className="hidden truncate px-4 py-3 font-mono text-xs md:table-cell" title={u.username}>{u.username}</td>
                   <td className="truncate px-4 py-3" title={u.display_name || undefined}>{u.display_name || '—'}</td>
-                  <td className="px-4 py-3">{u.role === 'admin' ? 'Owner' : 'สมาชิก'}</td>
+                  <td className="hidden truncate px-4 py-3 md:table-cell" title={u.role === 'admin' ? 'Owner' : 'สมาชิก'}>{u.role === 'admin' ? 'Owner' : 'สมาชิก'}</td>
                   <td className="px-4 py-3">
                     <Badge tone={u.account_status === 'active' ? 'success' : 'danger'}>
                       {u.account_status === 'active' ? 'ใช้งาน' : 'ระงับ'}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="hidden px-4 py-3 md:table-cell">
                     {u.local_password_set ? 'ได้' : <span className="text-warn">ยังไม่ตั้งรหัสผ่าน</span>}
                   </td>
                   <td className="px-4 py-3">
@@ -255,34 +255,38 @@ function EditMember({ user, onClose, onDone }: { user: ManagedUser; onClose: () 
 function ActivityList() {
   const [events, setEvents] = useState<ActivityEvent[] | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => {
+  const load = () => {
+    setError('');
     api
       .activity()
       .then((r) => setEvents(r.events))
       .catch((e) => setError(e instanceof Error ? e.message : 'โหลดกิจกรรมไม่สำเร็จ'));
+  };
+  useEffect(() => {
+    load();
   }, []);
 
-  if (error) return <p className="text-sm text-danger" role="alert">{error}</p>;
-  if (!events) return <Spinner label="กำลังโหลด…" />;
+  if (error) return <ErrorNotice message={error} onRetry={load} />;
+  if (!events) return <Spinner label="กำลังโหลดกิจกรรม…" />;
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full table-fixed text-sm"><colgroup><col className="w-40" /><col className="w-48" /><col className="w-32" /><col /></colgroup>
+      <table className="w-full table-fixed text-sm"><colgroup><col className="w-[104px] md:w-40" /><col className="w-[120px] md:w-48" /><col className="hidden w-32 md:table-column" /><col /></colgroup>
         <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
           <tr>
             <th className="px-4 py-3 font-normal">เวลา</th>
             <th className="px-4 py-3 font-normal">การกระทำ</th>
-            <th className="px-4 py-3 font-normal">ประเภท</th>
+            <th className="hidden px-4 py-3 font-normal md:table-cell">ประเภท</th>
             <th className="px-4 py-3 font-normal">รายละเอียด</th>
           </tr>
         </thead>
         <tbody>
           {events.map((e) => (
             <tr key={e.id} className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-muted/70">
-              <td className="px-4 py-3 text-ink-muted">{formatDate(e.created_at)}</td>
-              <td className="px-4 py-3 font-mono text-xs">{e.action}</td>
-              <td className="px-4 py-3">{e.resource_type}</td>
-              <td className="px-4 py-3 text-ink-muted">{e.metadata_json ? truncate(e.metadata_json) : '—'}</td>
+              <td className="truncate px-4 py-3 text-ink-muted" title={formatDate(e.created_at)}>{formatDate(e.created_at)}</td>
+              <td className="truncate px-4 py-3 font-mono text-xs" title={e.action}>{e.action}</td>
+              <td className="hidden truncate px-4 py-3 md:table-cell" title={e.resource_type}>{e.resource_type}</td>
+              <td className="truncate px-4 py-3 text-ink-muted" title={e.metadata_json ? truncate(e.metadata_json) : undefined}>{e.metadata_json ? truncate(e.metadata_json) : '—'}</td>
             </tr>
           ))}
           {events.length === 0 && (

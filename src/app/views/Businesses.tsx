@@ -161,24 +161,24 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
         <table className="w-full table-fixed text-sm">
           <colgroup>
             <col className="w-12" />
-            <col className="w-20" />
+            <col className="hidden w-20 md:table-column" />
             <col />
-            <col className="w-44" />
-            <col className="w-36" />
-            <col className="w-36" />
-            <col className="w-36" />
+            <col className="hidden w-44 md:table-column" />
+            <col className="hidden w-36 md:table-column" />
+            <col className="w-32" />
+            <col className="hidden w-36 md:table-column" />
           </colgroup>
           <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
             <tr>
               <th className="w-10 px-4 py-3">
                 <input type="checkbox" aria-label="เลือกทั้งหมด" checked={allVisibleChecked} onChange={toggleAll} className="size-4 accent-[var(--accent)]" />
               </th>
-              <th className="px-4 py-3 font-normal">ลำดับ</th>
+              <th className="hidden px-4 py-3 font-normal md:table-cell">ลำดับ</th>
               <th className="px-4 py-3 font-normal">ชื่อกิจการ</th>
-              <th className="px-4 py-3 font-normal">เลขผู้เสียภาษี</th>
-              <th className="px-4 py-3 font-normal">ประเภท</th>
+              <th className="hidden px-4 py-3 font-normal md:table-cell">เลขผู้เสียภาษี</th>
+              <th className="hidden px-4 py-3 font-normal md:table-cell">ประเภท</th>
               <th className="px-4 py-3 font-normal">สถานะ</th>
-              <th className="px-4 py-3 font-normal">แก้ไขล่าสุด</th>
+              <th className="hidden px-4 py-3 font-normal md:table-cell">แก้ไขล่าสุด</th>
             </tr>
           </thead>
           <tbody className="stagger">
@@ -197,16 +197,16 @@ export function Businesses({ records, year, search, onSearchChange, onChange }: 
                     className="size-4 accent-[var(--accent)]"
                   />
                 </td>
-                <td className="px-4 py-3 text-ink-muted">{r.sequenceNo}</td>
+                <td className="hidden px-4 py-3 text-ink-muted md:table-cell">{r.sequenceNo}</td>
                 <td className="px-4 py-3">
-                  <span className="block truncate font-medium">{r.companyName || '—'}</span>
+                  <span className="block truncate font-medium" title={r.companyName || undefined}>{r.companyName || '—'}</span>
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">{r.taxId || '—'}</td>
-                <td className="truncate px-4 py-3"><span className="inline-flex items-center gap-2">{(() => { const Icon = TYPE_ICON[r.type]; return <Icon size={14} className={TYPE_TEXT[r.type]} />; })()}{TYPE_LABEL[r.type]}</span></td>
+                <td className="hidden truncate px-4 py-3 font-mono text-xs text-ink-muted md:table-cell" title={r.taxId || undefined}>{r.taxId || '—'}</td>
+                <td className="hidden truncate px-4 py-3 md:table-cell" title={TYPE_LABEL[r.type]}><span className="inline-flex items-center gap-2">{(() => { const Icon = TYPE_ICON[r.type]; return <Icon size={14} className={TYPE_TEXT[r.type]} />; })()}{TYPE_LABEL[r.type]}</span></td>
                 <td className="px-4 py-3">
                   <span className="inline-flex items-center gap-2 text-ink-muted"><span className={`size-1.5 rounded-full ${STATUS_DOT[r.status]}`} />{STATUS_LABEL[r.status]}</span>
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{formatDate(r.updatedAt)}</td>
+                <td className="hidden truncate px-4 py-3 text-ink-muted md:table-cell" title={formatDate(r.updatedAt)}>{formatDate(r.updatedAt)}</td>
               </tr>
             ))}
             {visible.length === 0 && (

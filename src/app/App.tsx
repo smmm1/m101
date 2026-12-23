@@ -15,7 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api, ApiError } from './api';
-import { Badge, BrandMark, Button, Dialog, Field, Input, Spinner } from './ui';
+import { BrandMark, Button, Dialog, ErrorNotice, Field, Input, Spinner } from './ui';
 import { fiscalYearLabel } from './format';
 import type { BusinessRecord, DirectoryData, SessionUser } from './types';
 import { Login } from './Login';
@@ -58,7 +58,8 @@ export default function App() {
   const [year, setYear] = useState('');
   const [route, setRoute] = useState<Route>('dashboard');
   const [search, setSearch] = useState('');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Start collapsed on small screens so the content keeps its width; the toggle still works.
+  const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window === 'undefined' || !window.matchMedia ? true : window.matchMedia('(min-width: 768px)').matches));
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [saveError, setSaveError] = useState('');
   const [conflict, setConflict] = useState(false);
@@ -367,7 +368,7 @@ export default function App() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-6">
+        <header className="sticky top-0 z-10 flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-4 py-2 md:h-14 md:flex-nowrap md:px-6 md:py-0">
           <div className="relative w-full max-w-sm">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <Input
@@ -381,7 +382,7 @@ export default function App() {
               className="pl-9"
             />
           </div>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex flex-wrap items-center gap-3">
             <Button variant="ghost" className="py-1.5" onClick={undo} disabled={historyCount === 0} title="ย้อนกลับ (Ctrl Z)">
               <Undo2 size={16} />
             </Button>
@@ -442,9 +443,7 @@ export default function App() {
 
         <main key={route} className="fade-up min-h-0 flex-1 overflow-y-auto p-6 md:p-8">
           {loadError && (
-            <div className="mb-4">
-              <Badge tone="danger">{loadError}</Badge>
-            </div>
+            <ErrorNotice className="mb-4" message={loadError} onRetry={() => loadData()} />
           )}
           {!data && !loadError && <Spinner label="กำลังโหลดข้อมูล…" />}
           {data && route === 'dashboard' && (

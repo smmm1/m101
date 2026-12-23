@@ -241,6 +241,20 @@ export function EmptyState({ title, hint, action, icon }: { title: string; hint?
   );
 }
 
+/** Inline error with an optional retry button, for pages whose data load failed. */
+export function ErrorNotice({ message, onRetry, className = '' }: { message: string; onRetry?: () => void; className?: string }) {
+  return (
+    <div role="alert" className={`flex flex-wrap items-center gap-3 text-sm text-danger ${className}`}>
+      <span>{message}</span>
+      {onRetry && (
+        <Button variant="secondary" className="px-2.5 py-1 text-xs" onClick={onRetry}>
+          ลองใหม่
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 text-sm text-ink-muted">

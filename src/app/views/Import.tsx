@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FileSpreadsheet, Upload } from 'lucide-react';
-import { Button, Field, HEADING_CLASS, PageHeader, Select, Stat, StatRow } from '../ui';
+import { Button, Field, HEADING_CLASS, PageHeader, Select, Spinner, Stat, StatRow } from '../ui';
 import { IMPORT_FIELDS, buildRecords, parseSheet, readWorkbook, type WorkbookData, type ColumnMap, type ImportKey, type ParsedSheet } from '../excel';
 import { STATUS_LABEL, TYPE_LABEL, type BusinessRecord } from '../types';
 
@@ -21,6 +21,7 @@ export function Import({ records, year, onApply }: Props) {
   const [mode, setMode] = useState<ConflictMode>('update');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
 
   const loadSheet = (book: WorkbookData, name: string) => {
     const parsed = parseSheet(book, name);
@@ -31,6 +32,7 @@ export function Import({ records, year, onApply }: Props) {
 
   const onFile = async (file: File) => {
     setError('');
+    setReading(true);
     try {
       const book = await readWorkbook(file);
       setWb(book);
@@ -38,6 +40,8 @@ export function Import({ records, year, onApply }: Props) {
       loadSheet(book, book.sheetNames[0]);
     } catch {
       setError('อ่านไฟล์ไม่สำเร็จ รองรับเฉพาะ .xlsx และ .csv');
+    } finally {
+      setReading(false);
     }
   };
 
@@ -121,6 +125,7 @@ export function Import({ records, year, onApply }: Props) {
             }}
           />
         </label>
+        {reading && <div className="mt-3"><Spinner label="กำลังอ่านไฟล์…" /></div>}
         {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
       </section>
 
@@ -191,21 +196,21 @@ export function Import({ records, year, onApply }: Props) {
               )}
 
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full table-fixed text-sm"><colgroup><col /><col className="w-48" /><col className="w-32" /><col className="w-32" /></colgroup>
+                <table className="w-full table-fixed text-sm"><colgroup><col /><col className="hidden w-48 md:table-column" /><col className="hidden w-32 md:table-column" /><col className="w-28 md:w-32" /></colgroup>
                   <thead className={`border-b border-line text-left ${HEADING_CLASS}`}>
                     <tr>
                       <th className="px-3 py-2 font-normal">ชื่อกิจการ</th>
-                      <th className="px-3 py-2 font-normal">เลขผู้เสียภาษี</th>
-                      <th className="px-3 py-2 font-normal">ประเภท</th>
+                      <th className="hidden px-3 py-2 font-normal md:table-cell">เลขผู้เสียภาษี</th>
+                      <th className="hidden px-3 py-2 font-normal md:table-cell">ประเภท</th>
                       <th className="px-3 py-2 font-normal">สถานะ</th>
                     </tr>
                   </thead>
                   <tbody>
                     {preview.records.slice(0, 10).map((r) => (
                       <tr key={r.id} className="border-b border-line/70 last:border-0">
-                        <td className="px-3 py-3 font-medium">{r.companyName}</td>
-                        <td className="px-3 py-3 font-mono text-xs text-ink-muted">{r.taxId}</td>
-                        <td className="px-3 py-3">{TYPE_LABEL[r.type]}</td>
+                        <td className="truncate px-3 py-3 font-medium" title={r.companyName || undefined}>{r.companyName}</td>
+                        <td className="hidden truncate px-3 py-3 font-mono text-xs text-ink-muted md:table-cell" title={r.taxId || undefined}>{r.taxId}</td>
+                        <td className="hidden truncate px-3 py-3 md:table-cell" title={TYPE_LABEL[r.type]}>{TYPE_LABEL[r.type]}</td>
                         <td className="px-3 py-3 text-ink-muted">{STATUS_LABEL[r.status]}</td>
                       </tr>
                     ))}
