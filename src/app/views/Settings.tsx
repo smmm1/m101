@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CalendarDays, Copy, Database, Download, FileSpreadsheet, Monitor, Moon, Palette, Sun, Trash2, Upload, UserRound } from 'lucide-react';
+import { Copy, Download, FileSpreadsheet, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-react';
 import { api } from '../api';
 import { Button, Dialog, Field, HEADING_CLASS, Input, PageHeader, Select } from '../ui';
 import { fiscalYearLabel } from '../format';
@@ -88,11 +88,8 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
       <PageHeader title="ตั้งค่า" description="ธีม รอบปี ข้อมูล และบัญชีของคุณ" />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-line bg-surface p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="grid size-8 place-items-center rounded-lg text-rb-indigo bg-rb-indigo/10" aria-hidden><Palette size={16} /></span>
-            <h2 className={HEADING_CLASS}>ธีม</h2>
-          </div>
+        <section className="border-t border-line pt-6">
+          <h2 className={`mb-4 ${HEADING_CLASS}`}>ธีม</h2>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {THEMES.map(({ id, label, icon: Icon }) => (
               <button
@@ -109,11 +106,8 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
           </div>
         </section>
 
-        <section className="rounded-xl border border-line bg-surface p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="grid size-8 place-items-center rounded-lg text-rb-teal-ink bg-rb-teal/10" aria-hidden><UserRound size={16} /></span>
-            <h2 className={HEADING_CLASS}>บัญชี</h2>
-          </div>
+        <section className="border-t border-line pt-6">
+          <h2 className={`mb-4 ${HEADING_CLASS}`}>บัญชี</h2>
           <dl className="mt-4 text-sm">
             <div className="flex justify-between py-1.5">
               <dt className="text-ink-muted">ชื่อผู้ใช้</dt>
@@ -129,11 +123,8 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
           </Button>
         </section>
 
-        <section className="rounded-xl border border-line bg-surface p-6 lg:col-span-2">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="grid size-8 place-items-center rounded-lg text-rb-sky bg-rb-sky/10" aria-hidden><CalendarDays size={16} /></span>
-            <h2 className={HEADING_CLASS}>รอบปีบัญชี</h2>
-          </div>
+        <section className="border-t border-line pt-6 lg:col-span-2">
+          <h2 className={`mb-4 ${HEADING_CLASS}`}>รอบปีบัญชี</h2>
           <ul className="mt-4 divide-y divide-line text-sm">
             {data.availableYears.map((code) => (
               <li key={code} className="flex items-center justify-between py-2.5">
@@ -169,11 +160,8 @@ export function Settings({ data, year, records, user, theme, onThemeChange, onRe
           )}
         </section>
 
-        <section className="rounded-xl border border-line bg-surface p-6 lg:col-span-2">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="grid size-8 place-items-center rounded-lg text-rb-amber-ink bg-rb-amber/15" aria-hidden><Database size={16} /></span>
-            <h2 className={HEADING_CLASS}>ส่งออกและสำรองข้อมูล</h2>
-          </div>
+        <section className="border-t border-line pt-6 lg:col-span-2">
+          <h2 className={`mb-4 ${HEADING_CLASS}`}>ส่งออกและสำรองข้อมูล</h2>
           <p className="mt-1 text-sm text-ink-muted">ไฟล์สำรองและไฟล์ Excel มีรหัสผ่านและรหัส e-Filing ในรูปแบบข้อความธรรมดา เก็บไว้ในที่ปลอดภัย</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => exportRecords(records, year)}>

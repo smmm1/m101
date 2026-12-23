@@ -24,13 +24,13 @@ export function Login({ onSuccess }: { onSuccess: (user: SessionUser) => Promise
   };
 
   return (
-    <div className="login-bg grid h-full place-items-center p-6 text-[#111827]">
-      <form onSubmit={submit} className="flex w-full max-w-[340px] flex-col gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-8 py-10 shadow-[0_1px_2px_rgb(17_24_39/0.04),0_8px_24px_-12px_rgb(17_24_39/0.12)]">
+    <div className="grid h-full place-items-center bg-white p-6 text-[#0b1f26]">
+      <form onSubmit={submit} className="flex w-full max-w-[300px] flex-col gap-3">
         <div className="mb-6 flex flex-col items-center gap-[18px]">
-          <span className="grid size-11 place-items-center rounded-xl bg-[#111827] text-lg font-semibold text-white">M</span>
+          <span className="grid size-11 place-items-center rounded-xl bg-[#0b1f26] text-lg font-semibold text-white">M</span>
           <div className="text-center">
             <h1 className="text-lg font-medium tracking-tight">เข้าสู่ระบบ</h1>
-            <p className="mt-1 text-sm text-[#6b7280]">ทะเบียนกิจการ</p>
+            <p className="mt-1 text-sm text-[#6b7480]">ทะเบียนกิจการ</p>
           </div>
         </div>
         <Input
@@ -41,7 +41,7 @@ export function Login({ onSuccess }: { onSuccess: (user: SessionUser) => Promise
           autoComplete="username"
           autoFocus
           required
-          className="h-11 rounded-[10px] border-[#e5e7eb] bg-white px-3.5 text-sm text-[#111827] placeholder:text-[#9aa3ae] focus:!border-[#4f46e5] focus:!shadow-none focus:!ring-0 focus:!outline-none"
+          className="h-11 rounded-[10px] border-[#e2e5ea] bg-white px-3.5 text-sm text-[#0b1f26] placeholder:text-[#9aa3ae] focus:!border-[#0b1f26] focus:!shadow-none focus:!ring-0 focus:!outline-none"
         />
         <Input
           type="password"
@@ -51,14 +51,14 @@ export function Login({ onSuccess }: { onSuccess: (user: SessionUser) => Promise
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
           required
-          className="h-11 rounded-[10px] border-[#e5e7eb] bg-white px-3.5 text-sm text-[#111827] placeholder:text-[#9aa3ae] focus:!border-[#4f46e5] focus:!shadow-none focus:!ring-0 focus:!outline-none"
+          className="h-11 rounded-[10px] border-[#e2e5ea] bg-white px-3.5 text-sm text-[#0b1f26] placeholder:text-[#9aa3ae] focus:!border-[#0b1f26] focus:!shadow-none focus:!ring-0 focus:!outline-none"
         />
-        {error && <p className="text-sm text-[#111827]" role="alert">{error}</p>}
+        {error && <p className="text-sm text-[#0b1f26]" role="alert">{error}</p>}
         <Button
           type="submit"
           variant="primary"
           disabled={busy}
-          className="mt-1 h-11 w-full rounded-[10px] !bg-none !bg-[#111827] text-sm font-medium !text-white shadow-none hover:!bg-black hover:shadow-none hover:translate-y-0"
+          className="mt-1 h-11 w-full rounded-[10px] !bg-none !bg-[#0b1f26] text-sm font-medium !text-white shadow-none hover:!bg-black hover:shadow-none hover:translate-y-0"
         >
           {busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
         </Button>

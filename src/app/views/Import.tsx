@@ -104,9 +104,9 @@ export function Import({ records, year, onApply }: Props) {
             const file = e.dataTransfer.files?.[0];
             if (file) onFile(file);
           }}
-          className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-rb-indigo/50 bg-surface px-6 py-12 text-center transition hover:border-rb-indigo hover:bg-rb-indigo/5"
+          className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center transition hover:border-ink/40"
         >
-          <span className="mb-1 grid size-12 place-items-center rounded-2xl bg-rb-indigo/10 text-rb-indigo transition" aria-hidden>
+          <span className="mb-1 grid size-12 place-items-center rounded-2xl bg-surface-muted text-ink-muted transition group-hover:text-ink" aria-hidden>
             {fileName ? <FileSpreadsheet size={20} /> : <Upload size={20} />}
           </span>
           <span className="text-sm font-medium">{fileName ? fileName : 'ลากไฟล์มาวางที่นี่ หรือกดเพื่อเลือก'}</span>
@@ -240,23 +240,19 @@ export function Import({ records, year, onApply }: Props) {
   );
 }
 
-// Three steps across the top: a thin progress bar with a rainbow hairline on completed segments.
+// Three quiet steps across the top so the user always knows where they are in the import.
 function Stepper({ current }: { current: 1 | 2 | 3 }) {
   const steps = ['เลือกไฟล์', 'จับคู่คอลัมน์', 'ตรวจทานและนำเข้า'];
   return (
-    <ol className="mb-10 grid grid-cols-3 gap-3 text-sm" aria-label="ขั้นตอนการนำเข้า">
+    <ol className="mb-10 flex flex-wrap gap-x-8 gap-y-2 text-sm">
       {steps.map((label, i) => {
         const n = (i + 1) as 1 | 2 | 3;
         const done = n < current;
         const active = n === current;
-        const filled = done || active;
         return (
-          <li key={label} aria-current={active ? 'step' : undefined} className="flex min-w-0 flex-col gap-2">
-            <span className={`block h-[2px] w-full rounded-full ${filled ? 'rainbow-hairline' : 'bg-line'}`} aria-hidden />
-            <span className={`flex min-w-0 items-center gap-2 ${filled ? 'text-ink' : 'text-ink-muted'}`}>
-              <span className={`tabular grid size-5 shrink-0 place-items-center rounded-full border text-[11px] ${active ? 'border-rb-indigo bg-rb-indigo text-white' : done ? 'border-rb-indigo text-rb-indigo' : 'border-line'}`}>{n}</span>
-              <span className={`truncate ${active ? 'font-medium' : ''}`}>{label}</span>
-            </span>
+          <li key={label} className={`flex items-center gap-2 ${active ? 'text-ink' : done ? 'text-ink' : 'text-ink-muted'}`}>
+            <span className={`tabular grid size-5 place-items-center rounded-full border text-[11px] ${active ? 'border-ink bg-ink text-white' : done ? 'border-ink text-ink' : 'border-line'}`}>{n}</span>
+            <span className={active ? 'font-medium' : ''}>{label}</span>
           </li>
         );
       })}
